@@ -69,6 +69,8 @@ The production profile disables header trust (`xs.tenant.allow-header=false`) an
 
 The framework is a **verified base plus control-plane domains, one real business domain, a transactional outbox, a working two-service split, end-to-end trace correlation, a static console UI and a production-hardened control plane**. Observability here means correlation only (no metrics / tracing exporters). The UI now takes a Bearer Token but has no built-in login page (the token is issued by the auth domain or externally); `xs-app-order` and the other standalone assemblies remain dev header mode. Treat the goal above as the target state and grow into it domain by domain.
 
+> **Delivery status (2026-12-02):** all of the above exists only as local commits on `master` — nothing has been pushed to `origin`, whose `main` branch still points at the 2026-11-26 baseline (user/tenant skeleton only). Eight feature commits (auth, audit/config, JWT filter, authz, order, outbox, observability, control-plane hardening) are unpushed. See `DELIVERY_STATUS.md` for the full inventory, blockers and the push plan.
+
 ## Order of work
 
 1. Control plane complete: `tenant`, `auth`, `authorization`, `audit`, `config` and the JWT verification filter are done. Standalone services still use header mode; migrating them to JWT is part of step 3.
