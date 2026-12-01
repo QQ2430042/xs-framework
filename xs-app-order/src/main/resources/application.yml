@@ -38,3 +38,7 @@ xs:
     relay-enabled: true
     relay-interval-ms: 3000
     relay-initial-delay-ms: 3000
+
+logging:
+  pattern:
+    level: "%5p [trace=%X{traceId:-}]"

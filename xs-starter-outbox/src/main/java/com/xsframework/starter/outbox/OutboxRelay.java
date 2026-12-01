@@ -3,6 +3,8 @@ package com.xsframework.starter.outbox;
 import com.xsframework.api.outbox.OutboxDispatchResult;
 import com.xsframework.api.outbox.OutboxEventView;
 import com.xsframework.common.TenantContext;
+import com.xsframework.common.TraceContext;
+import org.slf4j.MDC;
 
 import java.time.Instant;
 import java.util.List;
@@ -41,7 +43,26 @@ public class OutboxRelay {
         this.properties = properties;
     }
 
+    /**
+     * Entry point. An HTTP-triggered dispatch already inherits the request's trace
+     * context (TraceIdFilter); a scheduled batch run has none, so it opens an
+     * explicit one and bridges it into MDC (ADR 0013 / ADR 0012 batch-job path).
+     */
     public OutboxDispatchResult dispatch(int batchSize) {
+        if (TraceContext.current() != null) {
+            return dispatchInternal(batchSize);
+        }
+        return TraceContext.call(TraceContext.generate(), () -> {
+            MDC.put(TraceContext.MDC_KEY, TraceContext.current());
+            try {
+                return dispatchInternal(batchSize);
+            } finally {
+                MDC.remove(TraceContext.MDC_KEY);
+            }
+        });
+    }
+
+    private OutboxDispatchResult dispatchInternal(int batchSize) {
         int effectiveBatch = batchSize <= 0
                 ? properties.getDispatchBatchSize()
                 : Math.min(batchSize, properties.getDispatchBatchSize());

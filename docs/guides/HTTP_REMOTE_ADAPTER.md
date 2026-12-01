@@ -11,7 +11,7 @@ ADR 0003 已决定：跨服务同步调用只用 HTTP/JSON 声明式客户端，
 | `UserHttpExchange` | `@HttpExchange("/api/v1/users")` 声明式客户端接口：`POST` 创建、`GET /{userId}` 查询 |
 | `RemoteUserPort` | `implements UserPort`，把 `UserHttpExchange` 的响应解包成 `UserView`；失败时抛 `BusinessException` |
 | `RemoteResponse<T>` | 对齐 `ApiResponse` 的线格式（`code/message/data/traceId`），避免依赖 `xs-starter-web` |
-| `TenantHeaderInterceptor` | 每次出站请求带上当前 `TenantContext` 的 `X-Tenant-Id` |
+| `TenantHeaderInterceptor` | 每次出站请求传播当前 `TenantContext` 的 `X-Tenant-Id` 与 `TraceContext` 的 `X-Trace-Id`（ADR 0013） |
 | `UserHttpAdapterAutoConfiguration` | 仅在 `xs.adapters.user.mode=remote` 时注册上述 Bean |
 
 切换机制：
@@ -102,7 +102,7 @@ curl -X POST http://127.0.0.1:18081/api/v1/users \
 |---|---|
 | `AuditHttpExchange` | `@HttpExchange("/api/v1/audit-events")`：`POST` 记录、`GET /{id}`、`GET` 带可选过滤查询 |
 | `RemoteAuditPort` | `implements AuditPort`，把 `RecordAuditCommand` 原样发给 console（字段名与服务端 `RecordAuditRequest` 一致），必要时用 `TenantContext` 补齐 `tenantId` |
-| `TenantHeaderInterceptor` | 出站传播 `X-Tenant-Id` |
+| `TenantHeaderInterceptor` | 出站传播 `X-Tenant-Id` 与 `X-Trace-Id` |
 | `AuditHttpAdapterAutoConfiguration` | 仅 `xs.adapters.audit.mode=remote` 时生效，`@ConditionalOnMissingBean(AuditPort.class)` |
 
 与 `UserPort` 不同：`xs-app-order` **不装配** `xs-module-audit`，所以本地 `AuditService` 根本不在 classpath，无需给本地实现加 `@ConditionalOnProperty`；`@ConditionalOnMissingBean` 只是防御性兜底。
@@ -140,7 +140,7 @@ xs:
 端到端链路：
 
 1. 业务写入 `st_order` / `st_order_item` / `st_outbox_event` 在**同一个本地事务**（ADR 0012）；
-2. `OrderService.recordAudit` 经 `RemoteAuditPort` 把 `ORDER_CREATED` 同步 POST 到 console 的 `/api/v1/audit-events`，`X-Tenant-Id` 由拦截器传播；
+2. `OrderService.recordAudit` 经 `RemoteAuditPort` 把 `ORDER_CREATED` 同步 POST 到 console 的 `/api/v1/audit-events`，`X-Tenant-Id` 与 `X-Trace-Id` 由拦截器传播（ADR 0013）；
 3. `OutboxRelayScheduler` 每 3 秒跑一次 `OutboxRelay.dispatch(0)`，逐个租户显式 `TenantContext.call` 打开上下文；
 4. `AuditOutboxDeliveryConfiguration` 提供 `@Primary OutboxDeliveryPort`，把每条 `PENDING` 事件转成审计命令经 HTTP 投递到 console（`actorCode=OUTBOX_RELAY`），成功后行变 `PUBLISHED`。
 

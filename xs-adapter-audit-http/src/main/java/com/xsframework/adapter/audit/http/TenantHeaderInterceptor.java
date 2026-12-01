@@ -1,6 +1,7 @@
 package com.xsframework.adapter.audit.http;
 
 import com.xsframework.common.TenantContext;
+import com.xsframework.common.TraceContext;
 import org.springframework.http.HttpRequest;
 import org.springframework.http.client.ClientHttpRequestExecution;
 import org.springframework.http.client.ClientHttpRequestInterceptor;
@@ -9,9 +10,9 @@ import org.springframework.http.client.ClientHttpResponse;
 import java.io.IOException;
 
 /**
- * Propagates the active tenant to the console service via the same header
- * TenantContextFilter understands. No implicit ThreadLocal inheritance: the caller
- * (business transaction or outbox relay) must have an active tenant context.
+ * Propagates the active tenant and trace id to the console service via the headers
+ * TenantContextFilter / TraceIdFilter understand (ADR 0013). No implicit ThreadLocal
+ * inheritance: the caller (business transaction or outbox relay) must have active contexts.
  */
 public class TenantHeaderInterceptor implements ClientHttpRequestInterceptor {
 
@@ -23,6 +24,10 @@ public class TenantHeaderInterceptor implements ClientHttpRequestInterceptor {
         String tenantId = TenantContext.get();
         if (tenantId != null && !tenantId.isBlank()) {
             request.getHeaders().set(TENANT_HEADER, tenantId);
+        }
+        String traceId = TraceContext.current();
+        if (traceId != null && !traceId.isBlank()) {
+            request.getHeaders().set(TraceContext.TRACE_HEADER, traceId);
         }
         return execution.execute(request, body);
     }

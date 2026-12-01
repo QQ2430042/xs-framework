@@ -34,3 +34,7 @@ xs:
     refresh-token-ttl-days: 7
     signing-keys: ${XS_AUTH_KEYS:}
     bootstrap-kid: ${XS_AUTH_BOOTSTRAP_KID:}
+
+logging:
+  pattern:
+    level: "%5p [trace=%X{traceId:-}]"

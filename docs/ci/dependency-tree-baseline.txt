@@ -2092,6 +2092,7 @@ com.xsframework:xs-integration-tests:jar:0.1.0-SNAPSHOT
 |        \- org.springframework:spring-webmvc:jar:7.1.0:test
 |           +- org.springframework:spring-aop:jar:7.1.0:test
 |           \- org.springframework:spring-expression:jar:7.1.0:test
++- com.xsframework:xs-app-console:jar:0.1.0-SNAPSHOT:test
 \- org.springframework.boot:spring-boot-starter-webmvc-test:jar:4.2.0:test
    +- org.springframework.boot:spring-boot-starter-jackson-test:jar:4.2.0:test
    +- org.springframework.boot:spring-boot-starter-test:jar:4.2.0:test

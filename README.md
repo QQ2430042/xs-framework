@@ -18,12 +18,12 @@
 
 ## 模块一览
 
-- `xs-common-core` — 零框架内核：统一响应、错误码、租户上下文、ID 生成
+- `xs-common-core` — 零框架内核：统一响应、错误码、租户上下文、`TraceContext` 链路标识、ID 生成
 - `xs-api-user` / `xs-api-tenant` / `xs-api-auth` / `xs-api-audit` / `xs-api-config` / `xs-api-authz` / `xs-api-order` / `xs-api-outbox` — 领域端口与 DTO（纯 Java，无框架注解）
-- `xs-starter-web` / `xs-starter-data` / `xs-starter-outbox` — Web / 数据 / 事务性 outbox 横切（`BaseEntity` 租户私有、`GlobalEntity` 控制面全局）
+- `xs-starter-web` / `xs-starter-data` / `xs-starter-outbox` — Web / 数据 / 事务性 outbox 横切（`BaseEntity` 租户私有、`GlobalEntity` 控制面全局、`TraceIdFilter` + MDC）
 - `xs-module-user` / `xs-module-tenant` / `xs-module-auth` / `xs-module-audit` / `xs-module-config` / `xs-module-authz` / `xs-module-order` — 领域垂直切片：Entity / Repository / Service / Controller + Flyway
-- `xs-adapter-user-http` / `xs-adapter-audit-http` — HTTP 声明式远程适配器（`@HttpExchange` + `RestClient`），租户头透传
-- `xs-app-monolith`（18080）、`xs-app-user`（18081）、`xs-app-tenant`（18082）、`xs-app-auth`（18083）、`xs-app-audit`（18084）、`xs-app-config`（18085）、`xs-app-authz`（18086）、`xs-app-order`（18087）、`xs-app-console`（18088） — 九种装配
+- `xs-adapter-user-http` / `xs-adapter-audit-http` — HTTP 声明式远程适配器（`@HttpExchange` + `RestClient`），租户头与链路头透传
+- `xs-app-monolith`（18080）、`xs-app-user`（18081）、`xs-app-tenant`（18082）、`xs-app-auth`（18083）、`xs-app-audit`（18084）、`xs-app-config`（18085）、`xs-app-authz`（18086）、`xs-app-order`（18087）、`xs-app-console`（18088） — 九种装配；console 在 `/` 同源托管静态控制台 UI
 - `xs-tests/xs-arch-tests` / `xs-tests/xs-integration-tests` — ArchUnit 边界门禁 + HTTP 全链路测试
 
 完整职责表：`docs/spec/MODULE_CATALOG.md`（初始基线快照；最新清单见 `docs/spec/VISION.md`）。
@@ -37,12 +37,17 @@ bash scripts/ci/verify.sh
 # 一键演示：构建九种装配 → 启动三个基线服务 → 冒烟 → 停止
 bash scripts/deploy/demo.sh
 
-# 手动启动单体并调用
+# 手动启动单体并调用（带上自定义链路标识，响应头与响应体都会回显）
 bash scripts/deploy/start.sh monolith
-curl -H 'X-Tenant-Id: tenant-1' -H 'Content-Type: application/json' \
+curl -i -H 'X-Tenant-Id: tenant-1' -H 'X-Trace-Id: my-trace-001' \
+  -H 'Content-Type: application/json' \
   -d '{"username":"zhangsan","displayName":"张三"}' \
   http://127.0.0.1:18080/api/v1/users
 bash scripts/deploy/stop.sh monolith
+
+# 启动控制面服务并打开控制台 UI（http://127.0.0.1:18088/）
+bash scripts/deploy/start.sh console
+bash scripts/deploy/stop.sh console
 ```
 
 JDK 25 由部署脚本自动探测（`.tools/jdk25` → `JAVA_HOME` → `PATH`），无需手动设置。详细部署说明见 `docs/guides/DEPLOYMENT.md`。
@@ -63,16 +68,23 @@ bash scripts/deploy/start.sh monolith
 
 远程调用、租户头传播与本地/远程 Bean 切换见 `docs/guides/HTTP_REMOTE_ADAPTER.md`。选型依据（不引入 gRPC）见 `docs/adr/0003-outbox-and-remote-adapters.md` 与 `docs/guides/PROTOCOL_BENCHMARK.md`。
 
+## 可观测性与控制台 UI
+
+每个请求由 `TraceIdFilter` 分配 `X-Trace-Id`（安全入站值可复用，否则生成 32 位 hex），写入 SLF4J MDC、响应头与 `ApiResponse.traceId`；九个装配的日志行统一带 `trace=...`。两个 HTTP 远程适配器与 outbox relay 也会传播或显式打开同一上下文，跨服务链路可用一个 id 检索。规格见 `docs/spec/observability/trace-propagation.spec.md`，设计见 `docs/adr/0013-observability-and-console-ui.md`。
+
+控制台 UI 由 `xs-app-console` 在 `/` 同源托管（单文件静态页、无前端构建、无新增 Maven 依赖），直接消费运行时 OpenAPI，展示租户 / 审计 / outbox / 配置 / 用户，并并排显示响应头与响应体的 traceId；支持创建租户、执行 relay 投递、重投 `FAILED` 事件与自定义 trace id。启动 `bash scripts/deploy/start.sh console` 后打开 `http://127.0.0.1:18088/`。
+
 ## 架构与 SDD
 
 - 架构总览：`docs/spec/ARCHITECTURE.md`
 - 目标与已定口径：`docs/spec/VISION.md`、`docs/adr/0006-five-architecture-calibers.md`
 - CI 门禁规则：`docs/spec/CI_GATES.md`
-- GWT 用例：`docs/spec/user/create-user.spec.md`、`docs/spec/tenant/manage-tenant.spec.md`、`docs/spec/order/create-order.spec.md`、`docs/spec/outbox/manage-outbox.spec.md`
+- GWT 用例：`docs/spec/user/create-user.spec.md`、`docs/spec/tenant/manage-tenant.spec.md`、`docs/spec/order/create-order.spec.md`、`docs/spec/outbox/manage-outbox.spec.md`、`docs/spec/observability/trace-propagation.spec.md`
 - authored OpenAPI：`docs/spec/openapi/`，运行时契约：`docs/api/openapi.{yaml,json}`
 
 ## 已知边界
 
+- observability 与控制台 UI 已完成（ADR 0013）：TraceId/MDC 全链路、跨服务传播、relay 显式上下文、九装配日志 pattern、console 静态 UI；16 个新增回归测试，全套 53 个测试通过。当前只做链路关联，不含 Micrometer/OTel 指标与 tracing exporter；UI 无登录，生产使用需 JWT 与 `outbox:*` 权限点 seeding。
 - W04 六路径租户隔离已在真实 **PostgreSQL 17.12** 上实测：V1–V16 全量迁移成功（14 表 / 15 policy），REST、JPQL、native query、JdbcClient、batch job 五条路径验证通过（跨租户读 404、WITH CHECK 拒绝越权写、sentinel 上下文下 relay 跨租户发现并投递 3 行）；cache 路径待 observability 阶段。文档目标版本仍写 PG19，需 PG19 镜像可用后复测；Docker 冒烟（W05）、OWASP 扫描（W03）仍未接入。
 - outbox 与服务拆分已完成（ADR 0003 / ADR 0012）：`st_outbox_event`（V15/V16）、`PENDING → PUBLISHED / PENDING / FAILED` 状态机与手动重投、order 写入同事务埋点、`xs-adapter-audit-http`、`xs-app-console`（18088）、`xs-app-order` remote 模式（定时 relay + 远程审计投递）。双进程冒烟与真实 PG 冒烟均通过。
 - `xs-app-console` / `xs-app-order` / `xs-app-authz` 等独立装配仍为 dev header 模式；生产环境迁移到 JWT 与权限点 seeding 属后续工作。outbox 控制台的 `outbox:read` / `outbox:dispatch` / `outbox:retry` 权限点需经服务层 seeding 才能在生产 JWT 模式下使用（全局权限字典受 RLS 保护，不能用 Flyway 插入）。

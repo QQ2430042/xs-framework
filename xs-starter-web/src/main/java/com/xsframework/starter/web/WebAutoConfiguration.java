@@ -15,6 +15,12 @@ public class WebAutoConfiguration {
     }
 
     @Bean
+    @ConditionalOnMissingBean
+    public TraceIdFilter traceIdFilter() {
+        return new TraceIdFilter();
+    }
+
+    @Bean
     @ConditionalOnProperty(prefix = "xs.tenant", name = "allow-header", havingValue = "true")
     public TenantContextFilter tenantContextFilter() {
         return new TenantContextFilter();

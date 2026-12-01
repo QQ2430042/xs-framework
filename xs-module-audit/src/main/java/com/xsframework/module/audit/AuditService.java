@@ -8,6 +8,8 @@ import com.xsframework.common.BusinessException;
 import com.xsframework.common.ErrorCode;
 import com.xsframework.common.Ids;
 import com.xsframework.common.TenantContext;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,6 +22,7 @@ public class AuditService implements AuditPort {
     private static final String EVENT_CODE_PREFIX = "AE";
     private static final String DEFAULT_ACTOR_TYPE = "SYSTEM";
     private static final String OUTCOME_SUCCESS = "SUCCESS";
+    private static final Logger log = LoggerFactory.getLogger(AuditService.class);
 
     private final AuditEventRepository repository;
 
@@ -55,7 +58,12 @@ public class AuditService implements AuditPort {
                 command.detailJson(),
                 command.sourceIp(),
                 Instant.now());
-        return toView(repository.saveAndFlush(entity));
+        AuditEventEntity saved = repository.saveAndFlush(entity);
+        // ADR 0013: the MDC pattern puts the propagated trace id on this line, so a
+        // cross-service audit write can be grepped end to end in a split deployment.
+        log.info("Audit event recorded: actionCode={} tenantId={} auditEventId={}",
+                command.actionCode(), tenantId, saved.getId());
+        return toView(saved);
     }
 
     @Override

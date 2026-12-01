@@ -51,6 +51,14 @@ bash scripts/deploy/status.sh
 
 `demo.sh` 构建全部装配，但只启动 `monolith / user / tenant` 三个基线装配并逐个冒烟，输出三段 `smoke OK`；`console + order` 的远程拆分链路用独立的双进程冒烟验证（第 7 节）。
 
+控制台 UI 由 `xs-app-console` 在 `/` 同源托管，单独启动即可访问：
+
+```bash
+bash scripts/deploy/start.sh console
+# 浏览器打开 http://127.0.0.1:18088/
+bash scripts/deploy/stop.sh console
+```
+
 ## 4. 分步命令
 
 ### 4.1 构建
@@ -99,6 +107,17 @@ bash scripts/deploy/smoke.sh all   # 要求九种装配全部在跑，一般仅�
 开发态默认 `xs.tenant.allow-header=true`，用 `X-Tenant-Id` 头模拟租户，**不可用于生产**。生产态用 `--spring.profiles.active=prod` 且 `xs.tenant.allow-header=false`，由 `JwtTenantFilter` 验签 JWT 并从 `tid` claim 建立 `TenantContext`，伪造 header 无法越权；bootstrap 认证端点（登录/刷新/登出/凭证/密钥）仍信任 header，因为此时还没有 token。带 `@RequirePermission` 的端点在 JWT 模式下 deny-by-default（无权限 403），dev header 模式不强制。
 
 除 monolith 生产 profile 外，各独立装配当前仍是 dev header 模式；迁移到 JWT 与权限点 seeding 属于后续工作。详见 `docs/adr/0009-jwt-verification-filter.md` 与 `docs/adr/0010-authorization-rbac.md`。
+
+### 5.1 链路关联（TraceId，ADR 0013）
+
+每个请求由 `TraceIdFilter` 分配 `X-Trace-Id`：安全入站值（限 `[A-Za-z0-9_-]{1,64}`）复用，否则生成 32 位 hex；同时写入 SLF4J MDC、响应头与 `ApiResponse.traceId`，请求结束即清理。九个装配的日志行统一带 `trace=...`：
+
+```bash
+curl -i -H 'X-Tenant-Id: tenant-1' -H 'X-Trace-Id: my-trace-001' \
+  http://127.0.0.1:18080/api/v1/tenants
+```
+
+两个 HTTP 远程适配器会一并传播 `X-Trace-Id`；`OutboxRelay` 的定时任务在无请求上下文时显式打开自己的 trace 上下文。因此一次拆分部署调用可用同一个 id 在 order 与 console 两侧检索日志，控制台 UI 的状态栏也会并排显示响应头与响应体的 traceId。当前只做链路关联，不含 Micrometer / OTel 指标与 tracing exporter。
 
 ## 6. 配置与数据库
 
