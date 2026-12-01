@@ -46,6 +46,10 @@
       <artifactId>xs-adapter-user-http</artifactId>
     </dependency>
     <dependency>
+      <groupId>com.xsframework</groupId>
+      <artifactId>xs-starter-outbox</artifactId>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-flyway</artifactId>
     </dependency>

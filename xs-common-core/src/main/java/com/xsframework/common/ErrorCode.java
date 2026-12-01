@@ -22,4 +22,5 @@ public record ErrorCode(String code, String message) {
     public static final ErrorCode ORDER_ITEM_QUANTITY_INVALID = new ErrorCode("ORDER_ITEM_QUANTITY_INVALID", "Item quantity must be positive");
     public static final ErrorCode ORDER_ITEM_PRICE_INVALID = new ErrorCode("ORDER_ITEM_PRICE_INVALID", "Item unit price must not be negative");
     public static final ErrorCode ORDER_STATUS_CONFLICT = new ErrorCode("ORDER_STATUS_CONFLICT", "Order is no longer in CREATED status");
+    public static final ErrorCode OUTBOX_RETRY_NOT_ALLOWED = new ErrorCode("OUTBOX_RETRY_NOT_ALLOWED", "Outbox event is not in FAILED status");
 }

@@ -4,7 +4,6 @@ import com.xsframework.starter.data.BaseEntity;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.SQLRestriction;
 
@@ -21,8 +20,7 @@ public class ConfigItemEntity extends BaseEntity {
     @Column(name = "config_key", length = 128, nullable = false)
     private String configKey;
 
-    @Lob
-    @Column(name = "config_value")
+    @Column(name = "config_value", length = 8192)
     private String configValue;
 
     @Column(name = "config_type", length = 16, nullable = false)

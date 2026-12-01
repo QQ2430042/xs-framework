@@ -1,1 +1,2942 @@
-{"openapi":"3.1.0","info":{"title":"XS Framework API","description":"Tenant-scoped service API contract.","version":"1.0.0"},"servers":[{"url":"http://127.0.0.1:18080","description":"Generated server url"}],"paths":{"/api/v1/config-items/{configItemId}":{"put":{"tags":["Config"],"summary":"Update a config item","description":"Creates or updates the configuration item identified by the key in the body.","operationId":"updateConfigItem","parameters":[{"name":"configItemId","in":"path","required":true,"schema":{"type":"string"}}],"requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UpsertConfigRequest"}}},"required":true},"responses":{"200":{"description":"Updated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseConfigView"}}}},"400":{"description":"Missing tenant context or invalid payload","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseConfigView"}}}}}}},"/api/v1/users":{"post":{"tags":["User"],"summary":"Create a user","description":"Creates one user in the tenant resolved from the request context.","operationId":"createUser","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CreateUserRequest"}}},"required":true},"responses":{"200":{"description":"Created","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseUserView"}}}},"400":{"description":"Invalid request or missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseUserView"}}}},"401":{"description":"Unauthenticated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseUserView"}}}},"403":{"description":"Forbidden","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseUserView"}}}}}}},"/api/v1/tenants":{"get":{"tags":["Tenant"],"summary":"List tenants","description":"Lists all non-deleted tenants in the control-plane registry.","operationId":"listTenants","responses":{"200":{"description":"Found","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListTenantView"}}}},"400":{"description":"Invalid request","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListTenantView"}}}},"401":{"description":"Unauthenticated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListTenantView"}}}},"403":{"description":"Forbidden","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListTenantView"}}}}}},"post":{"tags":["Tenant"],"summary":"Create a tenant","description":"Registers a new tenant in the control-plane registry without requiring a tenant context.","operationId":"createTenant","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CreateTenantRequest"}}},"required":true},"responses":{"200":{"description":"Created","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTenantView"}}}},"400":{"description":"Invalid request or duplicate tenant code","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTenantView"}}}},"401":{"description":"Unauthenticated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTenantView"}}}},"403":{"description":"Forbidden","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTenantView"}}}}}}},"/api/v1/orders":{"get":{"tags":["Order"],"summary":"List orders","description":"Lists orders visible to the current tenant.","operationId":"listOrders","responses":{"200":{"description":"Listed","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListOrderView"}}}},"400":{"description":"Missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListOrderView"}}}},"401":{"description":"Unauthenticated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListOrderView"}}}},"403":{"description":"Forbidden","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListOrderView"}}}}}},"post":{"tags":["Order"],"summary":"Create an order","description":"Creates an order and its line items in one transaction; the total is the sum of line amounts.","operationId":"createOrder","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CreateOrderRequest"}}},"required":true},"responses":{"200":{"description":"Created","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"400":{"description":"Invalid request or missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"401":{"description":"Unauthenticated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"403":{"description":"Forbidden","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}}}}},"/api/v1/orders/{orderId}/pay":{"post":{"tags":["Order"],"summary":"Pay an order","description":"Transitions a CREATED order to PAID; a non-CREATED order is rejected.","operationId":"payOrder","parameters":[{"name":"orderId","in":"path","description":"Order identifier.","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"Paid","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"400":{"description":"Order status conflict","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"401":{"description":"Unauthenticated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"403":{"description":"Forbidden","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"404":{"description":"Order not found","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}}}}},"/api/v1/orders/{orderId}/cancel":{"post":{"tags":["Order"],"summary":"Cancel an order","description":"Transitions a CREATED order to CANCELLED; a non-CREATED order is rejected.","operationId":"cancelOrder","parameters":[{"name":"orderId","in":"path","description":"Order identifier.","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"Cancelled","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"400":{"description":"Order status conflict","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"401":{"description":"Unauthenticated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"403":{"description":"Forbidden","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"404":{"description":"Order not found","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}}}}},"/api/v1/config-items":{"get":{"tags":["Config"],"summary":"List active config items","description":"Lists all active configuration items in the current tenant.","operationId":"listConfigItems","responses":{"200":{"description":"Listed","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListConfigView"}}}},"400":{"description":"Missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListConfigView"}}}}}},"post":{"tags":["Config"],"summary":"Create a config item","description":"Creates a new tenant-scoped configuration item.","operationId":"createConfigItem","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UpsertConfigRequest"}}},"required":true},"responses":{"200":{"description":"Created","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseConfigView"}}}},"400":{"description":"Key conflict or missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseConfigView"}}}}}}},"/api/v1/authz/user-roles":{"get":{"tags":["Authorization"],"summary":"List user roles","description":"Lists role bindings for a user.","operationId":"listUserRoles","parameters":[{"name":"userId","in":"query","required":true,"schema":{"type":"string"}}],"responses":{"400":{"description":"Invalid request or missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListUserRoleView"}}}}}},"post":{"tags":["Authorization"],"summary":"Bind role to user","description":"Binds a user (JWT sub) to a role in the current tenant.","operationId":"bindUserRole","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/BindUserRoleRequest"}}},"required":true},"responses":{"400":{"description":"Invalid request or missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseUserRoleView"}}}}}}},"/api/v1/authz/roles":{"get":{"tags":["Authorization"],"summary":"List roles","description":"Lists active roles in the current tenant.","operationId":"listRoles","responses":{"400":{"description":"Invalid request or missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListRoleView"}}}}}},"post":{"tags":["Authorization"],"summary":"Create a role","description":"Creates a tenant-private role.","operationId":"createRole","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CreateRoleRequest"}}},"required":true},"responses":{"400":{"description":"Invalid request or missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseRoleView"}}}}}}},"/api/v1/authz/role-permissions":{"get":{"tags":["Authorization"],"summary":"List role permissions","description":"Lists permission bindings for a role.","operationId":"listRolePermissions","parameters":[{"name":"roleId","in":"query","required":true,"schema":{"type":"string"}}],"responses":{"400":{"description":"Invalid request or missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListRolePermissionView"}}}}}},"post":{"tags":["Authorization"],"summary":"Bind permission to role","description":"Binds a permission point to a role in the current tenant.","operationId":"bindPermission","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/BindPermissionRequest"}}},"required":true},"responses":{"400":{"description":"Invalid request or missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseRolePermissionView"}}}}}}},"/api/v1/authz/permission-points":{"get":{"tags":["Authorization"],"summary":"List permission points","description":"Lists all active global permission points.","operationId":"listPermissionPoints","responses":{"400":{"description":"Invalid request or missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListPermissionPointView"}}}}}},"post":{"tags":["Authorization"],"summary":"Create a permission point","description":"Creates a global permission-point definition.","operationId":"createPermissionPoint","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CreatePermissionPointRequest"}}},"required":true},"responses":{"400":{"description":"Invalid request or missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponsePermissionPointView"}}}}}}},"/api/v1/auth/refresh":{"post":{"tags":["Auth"],"summary":"Rotate a refresh token","description":"Rotates a valid refresh token and issues a new token pair.","operationId":"refreshToken","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/RefreshRequest"}}},"required":true},"responses":{"200":{"description":"Rotated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTokenView"}}}},"400":{"description":"Invalid, expired or revoked token","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTokenView"}}}}}}},"/api/v1/auth/logout":{"post":{"tags":["Auth"],"summary":"Revoke a refresh token","description":"Revokes the presented refresh token.","operationId":"logout","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/RevokeRequest"}}},"required":true},"responses":{"200":{"description":"Revoked","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseVoid"}}}},"400":{"description":"Invalid token","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseVoid"}}}}}}},"/api/v1/auth/login":{"post":{"tags":["Auth"],"summary":"Authenticate and issue tokens","description":"Verifies credentials and issues an access token plus a refresh token.","operationId":"login","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/LoginRequest"}}},"required":true},"responses":{"200":{"description":"Authenticated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTokenView"}}}},"400":{"description":"Invalid credentials or missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTokenView"}}}},"401":{"description":"Unauthenticated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTokenView"}}}}}}},"/api/v1/auth/keys":{"post":{"tags":["Auth"],"summary":"Register and rotate to a signing key","description":"Registers a configured kid as the ACTIVE key, rotating the previous ACTIVE key.","operationId":"registerSigningKey","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/RegisterKeyRequest"}}},"required":true},"responses":{"200":{"description":"Registered","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseSigningKeyView"}}}},"400":{"description":"Unknown kid or conflict","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseSigningKeyView"}}}}}}},"/api/v1/auth/credentials":{"post":{"tags":["Auth"],"summary":"Create a login credential","description":"Creates one credential for a user in the current tenant (bootstrap/admin).","operationId":"createCredential","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/CreateCredentialRequest"}}},"required":true},"responses":{"200":{"description":"Created","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseCredentialView"}}}},"400":{"description":"Conflict or missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseCredentialView"}}}}}}},"/api/v1/audit-events":{"get":{"tags":["Audit"],"summary":"Query audit events","description":"Cross-tenant query with optional tenant, action and time-range filters.","operationId":"queryAuditEvents","parameters":[{"name":"tenantId","in":"query","required":false,"schema":{"type":"string"}},{"name":"actionCode","in":"query","required":false,"schema":{"type":"string"}},{"name":"from","in":"query","required":false,"schema":{"type":"string","format":"date-time"}},{"name":"to","in":"query","required":false,"schema":{"type":"string","format":"date-time"}}],"responses":{"200":{"description":"Matched events","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListAuditEventView"}}}},"400":{"description":"Invalid query parameters","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseListAuditEventView"}}}}}},"post":{"tags":["Audit"],"summary":"Append an audit event","description":"Appends one immutable audit event to the control-plane log.","operationId":"recordAuditEvent","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/RecordAuditRequest"}}},"required":true},"responses":{"200":{"description":"Recorded","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseAuditEventView"}}}},"400":{"description":"Missing tenant context or invalid payload","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseAuditEventView"}}}}}}},"/api/v1/tenants/{tenantId}/status":{"patch":{"tags":["Tenant"],"summary":"Change tenant status","description":"Activates or suspends a tenant in the control-plane registry.","operationId":"changeTenantStatus","parameters":[{"name":"tenantId","in":"path","description":"Tenant identifier.","required":true,"schema":{"type":"string"}}],"requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/ChangeStatusRequest"}}},"required":true},"responses":{"200":{"description":"Updated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTenantView"}}}},"400":{"description":"Invalid request","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTenantView"}}}},"401":{"description":"Unauthenticated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTenantView"}}}},"403":{"description":"Forbidden","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTenantView"}}}},"404":{"description":"Not found","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTenantView"}}}}}}},"/api/v1/config-items/{configItemId}/disable":{"patch":{"tags":["Config"],"summary":"Disable a config item","description":"Marks a configuration item as DISABLED so it is excluded from resolution.","operationId":"disableConfigItem","parameters":[{"name":"configItemId","in":"path","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"Disabled","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseVoid"}}}},"400":{"description":"Not found","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseVoid"}}}}}}},"/api/v1/users/{userId}":{"get":{"tags":["User"],"summary":"Get a user by id","description":"Returns one user visible to the current tenant.","operationId":"getUser","parameters":[{"name":"userId","in":"path","description":"User identifier.","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"Found","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseUserView"}}}},"400":{"description":"Invalid request or missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseUserView"}}}},"401":{"description":"Unauthenticated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseUserView"}}}},"403":{"description":"Forbidden","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseUserView"}}}},"404":{"description":"Not found","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseUserView"}}}}}}},"/api/v1/tenants/{tenantId}":{"get":{"tags":["Tenant"],"summary":"Get a tenant by id","description":"Returns one tenant from the control-plane registry.","operationId":"getTenant","parameters":[{"name":"tenantId","in":"path","description":"Tenant identifier.","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"Found","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTenantView"}}}},"400":{"description":"Invalid request","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTenantView"}}}},"401":{"description":"Unauthenticated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTenantView"}}}},"403":{"description":"Forbidden","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTenantView"}}}},"404":{"description":"Not found","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseTenantView"}}}}}}},"/api/v1/orders/{orderId}":{"get":{"tags":["Order"],"summary":"Get an order by id","description":"Returns one order with its line items, visible to the current tenant.","operationId":"getOrder","parameters":[{"name":"orderId","in":"path","description":"Order identifier.","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"Found","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"400":{"description":"Missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"401":{"description":"Unauthenticated","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"403":{"description":"Forbidden","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}},"404":{"description":"Order not found","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseOrderView"}}}}}}},"/api/v1/config-items/resolve":{"get":{"tags":["Config"],"summary":"Resolve a config value by key","description":"Returns the active configuration for the given key in the current tenant, or null.","operationId":"getConfigItem","parameters":[{"name":"configKey","in":"query","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"Resolved","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseConfigView"}}}},"400":{"description":"Missing tenant context","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseConfigView"}}}}}}},"/api/v1/audit-events/{auditEventId}":{"get":{"tags":["Audit"],"summary":"Get an audit event by id","description":"Returns a single audit event by its identifier.","operationId":"getAuditEventById","parameters":[{"name":"auditEventId","in":"path","required":true,"schema":{"type":"string"}}],"responses":{"200":{"description":"Found","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseAuditEventView"}}}},"400":{"description":"Not found","content":{"*/*":{"schema":{"$ref":"#/components/schemas/ApiResponseAuditEventView"}}}}}}}},"components":{"schemas":{"UpsertConfigRequest":{"type":"object","properties":{"configKey":{"type":"string","minLength":1},"configValue":{"type":"string"},"configType":{"type":"string"}},"required":["configKey"]},"ApiResponseConfigView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/ConfigView"},"traceId":{"type":"string"}}},"ConfigView":{"type":"object","properties":{"configItemId":{"type":"string"},"configItemCode":{"type":"string"},"tenantId":{"type":"string"},"configKey":{"type":"string"},"configValue":{"type":"string"},"configType":{"type":"string"},"configStatus":{"type":"string"}}},"CreateUserRequest":{"type":"object","properties":{"username":{"type":"string","minLength":1},"displayName":{"type":"string"}},"required":["username"]},"ApiResponseUserView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/UserView"},"traceId":{"type":"string"}}},"UserView":{"type":"object","properties":{"userId":{"type":"string"},"tenantId":{"type":"string"},"userCode":{"type":"string"},"username":{"type":"string"},"displayName":{"type":"string"}}},"CreateTenantRequest":{"type":"object","properties":{"tenantName":{"type":"string","minLength":1},"description":{"type":"string"}},"required":["tenantName"]},"ApiResponseTenantView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/TenantView"},"traceId":{"type":"string"}}},"TenantView":{"type":"object","properties":{"tenantId":{"type":"string"},"tenantCode":{"type":"string"},"tenantName":{"type":"string"},"description":{"type":"string"},"status":{"type":"string","enum":["ACTIVE","SUSPENDED"]}}},"CreateOrderRequest":{"type":"object","properties":{"orderCustomerId":{"type":"string","minLength":1},"orderRemark":{"type":"string"},"orderItems":{"type":"array","items":{"$ref":"#/components/schemas/OrderItemRequest"}}},"required":["orderCustomerId"]},"OrderItemRequest":{"type":"object","properties":{"productName":{"type":"string","minLength":1},"itemQuantity":{"type":"integer","format":"int32"},"itemUnitPrice":{"type":"number"}},"required":["productName"]},"ApiResponseOrderView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/OrderView"},"traceId":{"type":"string"}}},"OrderItemView":{"type":"object","properties":{"orderItemId":{"type":"string"},"orderItemCode":{"type":"string"},"orderId":{"type":"string"},"productName":{"type":"string"},"itemQuantity":{"type":"integer","format":"int32"},"itemUnitPrice":{"type":"number"},"itemLineAmount":{"type":"number"}}},"OrderView":{"type":"object","properties":{"orderId":{"type":"string"},"tenantId":{"type":"string"},"orderCode":{"type":"string"},"orderCustomerId":{"type":"string"},"orderTotalAmount":{"type":"number"},"orderStatus":{"type":"string"},"orderRemark":{"type":"string"},"orderItems":{"type":"array","items":{"$ref":"#/components/schemas/OrderItemView"}}}},"BindUserRoleRequest":{"type":"object","properties":{"userId":{"type":"string","minLength":1},"roleId":{"type":"string","minLength":1}},"required":["roleId","userId"]},"ApiResponseUserRoleView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/UserRoleView"},"traceId":{"type":"string"}}},"UserRoleView":{"type":"object","properties":{"userRoleId":{"type":"string"},"userRoleCode":{"type":"string"},"userId":{"type":"string"},"roleId":{"type":"string"}}},"CreateRoleRequest":{"type":"object","properties":{"roleName":{"type":"string","minLength":1}},"required":["roleName"]},"ApiResponseRoleView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/RoleView"},"traceId":{"type":"string"}}},"RoleView":{"type":"object","properties":{"roleId":{"type":"string"},"roleCode":{"type":"string"},"tenantId":{"type":"string"},"roleName":{"type":"string"},"roleStatus":{"type":"string"}}},"BindPermissionRequest":{"type":"object","properties":{"roleId":{"type":"string","minLength":1},"permissionPointId":{"type":"string","minLength":1}},"required":["permissionPointId","roleId"]},"ApiResponseRolePermissionView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/RolePermissionView"},"traceId":{"type":"string"}}},"RolePermissionView":{"type":"object","properties":{"rolePermissionId":{"type":"string"},"rolePermissionCode":{"type":"string"},"roleId":{"type":"string"},"permissionPointId":{"type":"string"}}},"CreatePermissionPointRequest":{"type":"object","properties":{"permissionKey":{"type":"string","minLength":1},"permissionDesc":{"type":"string"}},"required":["permissionKey"]},"ApiResponsePermissionPointView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/PermissionPointView"},"traceId":{"type":"string"}}},"PermissionPointView":{"type":"object","properties":{"permissionPointId":{"type":"string"},"permissionPointCode":{"type":"string"},"permissionKey":{"type":"string"},"permissionDesc":{"type":"string"},"permissionStatus":{"type":"string"}}},"RefreshRequest":{"type":"object","properties":{"refreshToken":{"type":"string","minLength":1}},"required":["refreshToken"]},"ApiResponseTokenView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/TokenView"},"traceId":{"type":"string"}}},"TokenView":{"type":"object","properties":{"accessToken":{"type":"string"},"refreshToken":{"type":"string"},"tokenType":{"type":"string"},"expiresIn":{"type":"integer","format":"int64"},"signingKeyKid":{"type":"string"}}},"RevokeRequest":{"type":"object","properties":{"refreshToken":{"type":"string","minLength":1}},"required":["refreshToken"]},"ApiResponseVoid":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{},"traceId":{"type":"string"}}},"LoginRequest":{"type":"object","properties":{"credentialUsername":{"type":"string","minLength":1},"password":{"type":"string","minLength":1}},"required":["credentialUsername","password"]},"RegisterKeyRequest":{"type":"object","properties":{"signingKeyKid":{"type":"string","minLength":1},"signingAlgorithm":{"type":"string"}},"required":["signingKeyKid"]},"ApiResponseSigningKeyView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/SigningKeyView"},"traceId":{"type":"string"}}},"SigningKeyView":{"type":"object","properties":{"authKeyId":{"type":"string"},"authKeyCode":{"type":"string"},"signingKeyKid":{"type":"string"},"signingAlgorithm":{"type":"string"},"keyStatus":{"type":"string"},"activatedAt":{"type":"string","format":"date-time"},"retiredAt":{"type":"string","format":"date-time"}}},"CreateCredentialRequest":{"type":"object","properties":{"userId":{"type":"string","minLength":1},"credentialUsername":{"type":"string","minLength":1},"password":{"type":"string","minLength":1}},"required":["credentialUsername","password","userId"]},"ApiResponseCredentialView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/CredentialView"},"traceId":{"type":"string"}}},"CredentialView":{"type":"object","properties":{"authCredentialId":{"type":"string"},"tenantId":{"type":"string"},"userId":{"type":"string"},"authCredentialCode":{"type":"string"},"credentialUsername":{"type":"string"},"credentialStatus":{"type":"string"}}},"RecordAuditRequest":{"type":"object","properties":{"tenantId":{"type":"string","minLength":1},"actorId":{"type":"string"},"actorCode":{"type":"string"},"actorType":{"type":"string"},"actionCode":{"type":"string","minLength":1},"targetType":{"type":"string"},"targetId":{"type":"string"},"outcomeCode":{"type":"string"},"detailJson":{"type":"string"},"sourceIp":{"type":"string"}},"required":["actionCode","tenantId"]},"ApiResponseAuditEventView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"$ref":"#/components/schemas/AuditEventView"},"traceId":{"type":"string"}}},"AuditEventView":{"type":"object","properties":{"auditEventId":{"type":"string"},"auditEventCode":{"type":"string"},"tenantId":{"type":"string"},"actorId":{"type":"string"},"actorCode":{"type":"string"},"actorType":{"type":"string"},"actionCode":{"type":"string"},"targetType":{"type":"string"},"targetId":{"type":"string"},"outcomeCode":{"type":"string"},"detailJson":{"type":"string"},"sourceIp":{"type":"string"},"occurredAt":{"type":"string","format":"date-time"}}},"ChangeStatusRequest":{"type":"object","properties":{"status":{"type":"string","enum":["ACTIVE","SUSPENDED"]}},"required":["status"]},"ApiResponseListTenantView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"type":"array","items":{"$ref":"#/components/schemas/TenantView"}},"traceId":{"type":"string"}}},"ApiResponseListOrderView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"type":"array","items":{"$ref":"#/components/schemas/OrderView"}},"traceId":{"type":"string"}}},"ApiResponseListConfigView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"type":"array","items":{"$ref":"#/components/schemas/ConfigView"}},"traceId":{"type":"string"}}},"ApiResponseListUserRoleView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"type":"array","items":{"$ref":"#/components/schemas/UserRoleView"}},"traceId":{"type":"string"}}},"ApiResponseListRoleView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"type":"array","items":{"$ref":"#/components/schemas/RoleView"}},"traceId":{"type":"string"}}},"ApiResponseListRolePermissionView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"type":"array","items":{"$ref":"#/components/schemas/RolePermissionView"}},"traceId":{"type":"string"}}},"ApiResponseListPermissionPointView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"type":"array","items":{"$ref":"#/components/schemas/PermissionPointView"}},"traceId":{"type":"string"}}},"ApiResponseListAuditEventView":{"type":"object","properties":{"code":{"type":"string"},"message":{"type":"string"},"data":{"type":"array","items":{"$ref":"#/components/schemas/AuditEventView"}},"traceId":{"type":"string"}}}}}}
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "XS Framework API",
+    "description": "Tenant-scoped service API contract.",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:18080",
+      "description": "Generated server url"
+    }
+  ],
+  "paths": {
+    "/api/v1/config-items/{configItemId}": {
+      "put": {
+        "tags": [
+          "Config"
+        ],
+        "summary": "Update a config item",
+        "description": "Creates or updates the configuration item identified by the key in the body.",
+        "operationId": "updateConfigItem",
+        "parameters": [
+          {
+            "name": "configItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertConfigRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseConfigView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing tenant context or invalid payload",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseConfigView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users": {
+      "post": {
+        "tags": [
+          "User"
+        ],
+        "summary": "Create a user",
+        "description": "Creates one user in the tenant resolved from the request context.",
+        "operationId": "createUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants": {
+      "get": {
+        "tags": [
+          "Tenant"
+        ],
+        "summary": "List tenants",
+        "description": "Lists all non-deleted tenants in the control-plane registry.",
+        "operationId": "listTenants",
+        "responses": {
+          "200": {
+            "description": "Found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListTenantView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListTenantView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListTenantView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListTenantView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tenant"
+        ],
+        "summary": "Create a tenant",
+        "description": "Registers a new tenant in the control-plane registry without requiring a tenant context.",
+        "operationId": "createTenant",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTenantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTenantView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or duplicate tenant code",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTenantView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTenantView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTenantView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/outbox-events/{outboxEventId}/retry": {
+      "post": {
+        "tags": [
+          "Outbox"
+        ],
+        "summary": "Requeue a failed outbox event",
+        "description": "Resets a FAILED event to PENDING with zero attempts so the relay can deliver it again.",
+        "operationId": "retryOutboxEvent",
+        "parameters": [
+          {
+            "name": "outboxEventId",
+            "in": "path",
+            "description": "Outbox event identifier.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Requeued",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOutboxEventView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Event is not in FAILED status",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOutboxEventView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOutboxEventView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOutboxEventView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Outbox event not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOutboxEventView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/outbox-events/dispatch": {
+      "post": {
+        "tags": [
+          "Outbox"
+        ],
+        "summary": "Dispatch pending outbox events",
+        "description": "Runs one relay batch over due pending events for every tenant; returns the state-machine outcome.",
+        "operationId": "dispatchOutboxEvents",
+        "parameters": [
+          {
+            "name": "batchSize",
+            "in": "query",
+            "description": "Maximum rows to claim; capped by xs.outbox.dispatch-batch-size.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Dispatched",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOutboxDispatchResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid batch size",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOutboxDispatchResult"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOutboxDispatchResult"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOutboxDispatchResult"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders": {
+      "get": {
+        "tags": [
+          "Order"
+        ],
+        "summary": "List orders",
+        "description": "Lists orders visible to the current tenant.",
+        "operationId": "listOrders",
+        "responses": {
+          "200": {
+            "description": "Listed",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListOrderView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListOrderView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListOrderView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListOrderView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Order"
+        ],
+        "summary": "Create an order",
+        "description": "Creates an order and its line items in one transaction; the total is the sum of line amounts.",
+        "operationId": "createOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{orderId}/pay": {
+      "post": {
+        "tags": [
+          "Order"
+        ],
+        "summary": "Pay an order",
+        "description": "Transitions a CREATED order to PAID; a non-CREATED order is rejected.",
+        "operationId": "payOrder",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "description": "Order identifier.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Paid",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Order status conflict",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Order not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{orderId}/cancel": {
+      "post": {
+        "tags": [
+          "Order"
+        ],
+        "summary": "Cancel an order",
+        "description": "Transitions a CREATED order to CANCELLED; a non-CREATED order is rejected.",
+        "operationId": "cancelOrder",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "description": "Order identifier.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Order status conflict",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Order not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/config-items": {
+      "get": {
+        "tags": [
+          "Config"
+        ],
+        "summary": "List active config items",
+        "description": "Lists all active configuration items in the current tenant.",
+        "operationId": "listConfigItems",
+        "responses": {
+          "200": {
+            "description": "Listed",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListConfigView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListConfigView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Config"
+        ],
+        "summary": "Create a config item",
+        "description": "Creates a new tenant-scoped configuration item.",
+        "operationId": "createConfigItem",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpsertConfigRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseConfigView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Key conflict or missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseConfigView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/authz/user-roles": {
+      "get": {
+        "tags": [
+          "Authorization"
+        ],
+        "summary": "List user roles",
+        "description": "Lists role bindings for a user.",
+        "operationId": "listUserRoles",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid request or missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListUserRoleView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Authorization"
+        ],
+        "summary": "Bind role to user",
+        "description": "Binds a user (JWT sub) to a role in the current tenant.",
+        "operationId": "bindUserRole",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BindUserRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid request or missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserRoleView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/authz/roles": {
+      "get": {
+        "tags": [
+          "Authorization"
+        ],
+        "summary": "List roles",
+        "description": "Lists active roles in the current tenant.",
+        "operationId": "listRoles",
+        "responses": {
+          "400": {
+            "description": "Invalid request or missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListRoleView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Authorization"
+        ],
+        "summary": "Create a role",
+        "description": "Creates a tenant-private role.",
+        "operationId": "createRole",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateRoleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid request or missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseRoleView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/authz/role-permissions": {
+      "get": {
+        "tags": [
+          "Authorization"
+        ],
+        "summary": "List role permissions",
+        "description": "Lists permission bindings for a role.",
+        "operationId": "listRolePermissions",
+        "parameters": [
+          {
+            "name": "roleId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid request or missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListRolePermissionView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Authorization"
+        ],
+        "summary": "Bind permission to role",
+        "description": "Binds a permission point to a role in the current tenant.",
+        "operationId": "bindPermission",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BindPermissionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid request or missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseRolePermissionView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/authz/permission-points": {
+      "get": {
+        "tags": [
+          "Authorization"
+        ],
+        "summary": "List permission points",
+        "description": "Lists all active global permission points.",
+        "operationId": "listPermissionPoints",
+        "responses": {
+          "400": {
+            "description": "Invalid request or missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListPermissionPointView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Authorization"
+        ],
+        "summary": "Create a permission point",
+        "description": "Creates a global permission-point definition.",
+        "operationId": "createPermissionPoint",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreatePermissionPointRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid request or missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponsePermissionPointView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/refresh": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Rotate a refresh token",
+        "description": "Rotates a valid refresh token and issues a new token pair.",
+        "operationId": "refreshToken",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefreshRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Rotated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTokenView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid, expired or revoked token",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTokenView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Revoke a refresh token",
+        "description": "Revokes the presented refresh token.",
+        "operationId": "logout",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RevokeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Revoked",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid token",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Authenticate and issue tokens",
+        "description": "Verifies credentials and issues an access token plus a refresh token.",
+        "operationId": "login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Authenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTokenView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid credentials or missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTokenView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTokenView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/keys": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Register and rotate to a signing key",
+        "description": "Registers a configured kid as the ACTIVE key, rotating the previous ACTIVE key.",
+        "operationId": "registerSigningKey",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterKeyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Registered",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSigningKeyView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Unknown kid or conflict",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseSigningKeyView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/credentials": {
+      "post": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Create a login credential",
+        "description": "Creates one credential for a user in the current tenant (bootstrap/admin).",
+        "operationId": "createCredential",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCredentialRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Created",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCredentialView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Conflict or missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseCredentialView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit-events": {
+      "get": {
+        "tags": [
+          "Audit"
+        ],
+        "summary": "Query audit events",
+        "description": "Cross-tenant query with optional tenant, action and time-range filters.",
+        "operationId": "queryAuditEvents",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "actionCode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matched events",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListAuditEventView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListAuditEventView"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Audit"
+        ],
+        "summary": "Append an audit event",
+        "description": "Appends one immutable audit event to the control-plane log.",
+        "operationId": "recordAuditEvent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordAuditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Recorded",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAuditEventView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing tenant context or invalid payload",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAuditEventView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenantId}/status": {
+      "patch": {
+        "tags": [
+          "Tenant"
+        ],
+        "summary": "Change tenant status",
+        "description": "Activates or suspends a tenant in the control-plane registry.",
+        "operationId": "changeTenantStatus",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "description": "Tenant identifier.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTenantView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTenantView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTenantView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTenantView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTenantView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/config-items/{configItemId}/disable": {
+      "patch": {
+        "tags": [
+          "Config"
+        ],
+        "summary": "Disable a config item",
+        "description": "Marks a configuration item as DISABLED so it is excluded from resolution.",
+        "operationId": "disableConfigItem",
+        "parameters": [
+          {
+            "name": "configItemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Disabled",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseVoid"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{userId}": {
+      "get": {
+        "tags": [
+          "User"
+        ],
+        "summary": "Get a user by id",
+        "description": "Returns one user visible to the current tenant.",
+        "operationId": "getUser",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "description": "User identifier.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseUserView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/tenants/{tenantId}": {
+      "get": {
+        "tags": [
+          "Tenant"
+        ],
+        "summary": "Get a tenant by id",
+        "description": "Returns one tenant from the control-plane registry.",
+        "operationId": "getTenant",
+        "parameters": [
+          {
+            "name": "tenantId",
+            "in": "path",
+            "description": "Tenant identifier.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTenantView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTenantView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTenantView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTenantView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseTenantView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/outbox-events": {
+      "get": {
+        "tags": [
+          "Outbox"
+        ],
+        "summary": "List outbox events",
+        "description": "Lists staged events visible to the current tenant, optionally filtered by delivery status.",
+        "operationId": "listOutboxEvents",
+        "parameters": [
+          {
+            "name": "deliveryStatusCode",
+            "in": "query",
+            "description": "Optional delivery status filter: PENDING, PUBLISHED or FAILED.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Listed",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListOutboxEventView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListOutboxEventView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListOutboxEventView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseListOutboxEventView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/outbox-events/{outboxEventId}": {
+      "get": {
+        "tags": [
+          "Outbox"
+        ],
+        "summary": "Get an outbox event by id",
+        "description": "Returns one staged event belonging to the current tenant.",
+        "operationId": "getOutboxEvent",
+        "parameters": [
+          {
+            "name": "outboxEventId",
+            "in": "path",
+            "description": "Outbox event identifier.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOutboxEventView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOutboxEventView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOutboxEventView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOutboxEventView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Outbox event not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOutboxEventView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orders/{orderId}": {
+      "get": {
+        "tags": [
+          "Order"
+        ],
+        "summary": "Get an order by id",
+        "description": "Returns one order with its line items, visible to the current tenant.",
+        "operationId": "getOrder",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "description": "Order identifier.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Order not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseOrderView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/config-items/resolve": {
+      "get": {
+        "tags": [
+          "Config"
+        ],
+        "summary": "Resolve a config value by key",
+        "description": "Returns the active configuration for the given key in the current tenant, or null.",
+        "operationId": "getConfigItem",
+        "parameters": [
+          {
+            "name": "configKey",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resolved",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseConfigView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Missing tenant context",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseConfigView"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/audit-events/{auditEventId}": {
+      "get": {
+        "tags": [
+          "Audit"
+        ],
+        "summary": "Get an audit event by id",
+        "description": "Returns a single audit event by its identifier.",
+        "operationId": "getAuditEventById",
+        "parameters": [
+          {
+            "name": "auditEventId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAuditEventView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not found",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseAuditEventView"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "UpsertConfigRequest": {
+        "type": "object",
+        "properties": {
+          "configKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "configValue": {
+            "type": "string"
+          },
+          "configType": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "configKey"
+        ]
+      },
+      "ApiResponseConfigView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/ConfigView"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ConfigView": {
+        "type": "object",
+        "properties": {
+          "configItemId": {
+            "type": "string"
+          },
+          "configItemCode": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "configKey": {
+            "type": "string"
+          },
+          "configValue": {
+            "type": "string"
+          },
+          "configType": {
+            "type": "string"
+          },
+          "configStatus": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateUserRequest": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 1
+          },
+          "displayName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "username"
+        ]
+      },
+      "ApiResponseUserView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/UserView"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "UserView": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "userCode": {
+            "type": "string"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateTenantRequest": {
+        "type": "object",
+        "properties": {
+          "tenantName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tenantName"
+        ]
+      },
+      "ApiResponseTenantView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TenantView"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "TenantView": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string"
+          },
+          "tenantCode": {
+            "type": "string"
+          },
+          "tenantName": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED"
+            ]
+          }
+        }
+      },
+      "ApiResponseOutboxEventView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/OutboxEventView"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "OutboxEventView": {
+        "type": "object",
+        "properties": {
+          "outboxEventId": {
+            "type": "string"
+          },
+          "outboxEventCode": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "eventId": {
+            "type": "string"
+          },
+          "eventTypeCode": {
+            "type": "string"
+          },
+          "aggregateTypeCode": {
+            "type": "string"
+          },
+          "aggregateId": {
+            "type": "string"
+          },
+          "eventPayloadJson": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "deliveryStatusCode": {
+            "type": "string"
+          },
+          "deliveryAttemptCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nextRetryAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastErrorMessage": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseOutboxDispatchResult": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/OutboxDispatchResult"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "OutboxDispatchResult": {
+        "type": "object",
+        "properties": {
+          "claimedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "publishedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "retriedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failedCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CreateOrderRequest": {
+        "type": "object",
+        "properties": {
+          "orderCustomerId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "orderRemark": {
+            "type": "string"
+          },
+          "orderItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemRequest"
+            }
+          }
+        },
+        "required": [
+          "orderCustomerId"
+        ]
+      },
+      "OrderItemRequest": {
+        "type": "object",
+        "properties": {
+          "productName": {
+            "type": "string",
+            "minLength": 1
+          },
+          "itemQuantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "itemUnitPrice": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "productName"
+        ]
+      },
+      "ApiResponseOrderView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/OrderView"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "OrderItemView": {
+        "type": "object",
+        "properties": {
+          "orderItemId": {
+            "type": "string"
+          },
+          "orderItemCode": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "string"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "itemQuantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "itemUnitPrice": {
+            "type": "number"
+          },
+          "itemLineAmount": {
+            "type": "number"
+          }
+        }
+      },
+      "OrderView": {
+        "type": "object",
+        "properties": {
+          "orderId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "orderCode": {
+            "type": "string"
+          },
+          "orderCustomerId": {
+            "type": "string"
+          },
+          "orderTotalAmount": {
+            "type": "number"
+          },
+          "orderStatus": {
+            "type": "string"
+          },
+          "orderRemark": {
+            "type": "string"
+          },
+          "orderItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemView"
+            }
+          }
+        }
+      },
+      "BindUserRoleRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "roleId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "roleId",
+          "userId"
+        ]
+      },
+      "ApiResponseUserRoleView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/UserRoleView"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "UserRoleView": {
+        "type": "object",
+        "properties": {
+          "userRoleId": {
+            "type": "string"
+          },
+          "userRoleCode": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "roleId": {
+            "type": "string"
+          }
+        }
+      },
+      "CreateRoleRequest": {
+        "type": "object",
+        "properties": {
+          "roleName": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "roleName"
+        ]
+      },
+      "ApiResponseRoleView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/RoleView"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "RoleView": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string"
+          },
+          "roleCode": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "roleName": {
+            "type": "string"
+          },
+          "roleStatus": {
+            "type": "string"
+          }
+        }
+      },
+      "BindPermissionRequest": {
+        "type": "object",
+        "properties": {
+          "roleId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "permissionPointId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "permissionPointId",
+          "roleId"
+        ]
+      },
+      "ApiResponseRolePermissionView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/RolePermissionView"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "RolePermissionView": {
+        "type": "object",
+        "properties": {
+          "rolePermissionId": {
+            "type": "string"
+          },
+          "rolePermissionCode": {
+            "type": "string"
+          },
+          "roleId": {
+            "type": "string"
+          },
+          "permissionPointId": {
+            "type": "string"
+          }
+        }
+      },
+      "CreatePermissionPointRequest": {
+        "type": "object",
+        "properties": {
+          "permissionKey": {
+            "type": "string",
+            "minLength": 1
+          },
+          "permissionDesc": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "permissionKey"
+        ]
+      },
+      "ApiResponsePermissionPointView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/PermissionPointView"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "PermissionPointView": {
+        "type": "object",
+        "properties": {
+          "permissionPointId": {
+            "type": "string"
+          },
+          "permissionPointCode": {
+            "type": "string"
+          },
+          "permissionKey": {
+            "type": "string"
+          },
+          "permissionDesc": {
+            "type": "string"
+          },
+          "permissionStatus": {
+            "type": "string"
+          }
+        }
+      },
+      "RefreshRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "ApiResponseTokenView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TokenView"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "TokenView": {
+        "type": "object",
+        "properties": {
+          "accessToken": {
+            "type": "string"
+          },
+          "refreshToken": {
+            "type": "string"
+          },
+          "tokenType": {
+            "type": "string"
+          },
+          "expiresIn": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "signingKeyKid": {
+            "type": "string"
+          }
+        }
+      },
+      "RevokeRequest": {
+        "type": "object",
+        "properties": {
+          "refreshToken": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "refreshToken"
+        ]
+      },
+      "ApiResponseVoid": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {},
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "LoginRequest": {
+        "type": "object",
+        "properties": {
+          "credentialUsername": {
+            "type": "string",
+            "minLength": 1
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "credentialUsername",
+          "password"
+        ]
+      },
+      "RegisterKeyRequest": {
+        "type": "object",
+        "properties": {
+          "signingKeyKid": {
+            "type": "string",
+            "minLength": 1
+          },
+          "signingAlgorithm": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "signingKeyKid"
+        ]
+      },
+      "ApiResponseSigningKeyView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/SigningKeyView"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "SigningKeyView": {
+        "type": "object",
+        "properties": {
+          "authKeyId": {
+            "type": "string"
+          },
+          "authKeyCode": {
+            "type": "string"
+          },
+          "signingKeyKid": {
+            "type": "string"
+          },
+          "signingAlgorithm": {
+            "type": "string"
+          },
+          "keyStatus": {
+            "type": "string"
+          },
+          "activatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retiredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CreateCredentialRequest": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "credentialUsername": {
+            "type": "string",
+            "minLength": 1
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "credentialUsername",
+          "password",
+          "userId"
+        ]
+      },
+      "ApiResponseCredentialView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/CredentialView"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "CredentialView": {
+        "type": "object",
+        "properties": {
+          "authCredentialId": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "authCredentialCode": {
+            "type": "string"
+          },
+          "credentialUsername": {
+            "type": "string"
+          },
+          "credentialStatus": {
+            "type": "string"
+          }
+        }
+      },
+      "RecordAuditRequest": {
+        "type": "object",
+        "properties": {
+          "tenantId": {
+            "type": "string",
+            "minLength": 1
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "actorCode": {
+            "type": "string"
+          },
+          "actorType": {
+            "type": "string"
+          },
+          "actionCode": {
+            "type": "string",
+            "minLength": 1
+          },
+          "targetType": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "outcomeCode": {
+            "type": "string"
+          },
+          "detailJson": {
+            "type": "string"
+          },
+          "sourceIp": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "actionCode",
+          "tenantId"
+        ]
+      },
+      "ApiResponseAuditEventView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "$ref": "#/components/schemas/AuditEventView"
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "AuditEventView": {
+        "type": "object",
+        "properties": {
+          "auditEventId": {
+            "type": "string"
+          },
+          "auditEventCode": {
+            "type": "string"
+          },
+          "tenantId": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string"
+          },
+          "actorCode": {
+            "type": "string"
+          },
+          "actorType": {
+            "type": "string"
+          },
+          "actionCode": {
+            "type": "string"
+          },
+          "targetType": {
+            "type": "string"
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "outcomeCode": {
+            "type": "string"
+          },
+          "detailJson": {
+            "type": "string"
+          },
+          "sourceIp": {
+            "type": "string"
+          },
+          "occurredAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ChangeStatusRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ACTIVE",
+              "SUSPENDED"
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ApiResponseListTenantView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TenantView"
+            }
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListOutboxEventView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutboxEventView"
+            }
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListOrderView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderView"
+            }
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListConfigView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConfigView"
+            }
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListUserRoleView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserRoleView"
+            }
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListRoleView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoleView"
+            }
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListRolePermissionView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RolePermissionView"
+            }
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListPermissionPointView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermissionPointView"
+            }
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      },
+      "ApiResponseListAuditEventView": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AuditEventView"
+            }
+          },
+          "traceId": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}

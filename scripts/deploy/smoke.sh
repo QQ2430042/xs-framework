@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
-# Smoke-test one or all running modes: OpenAPI + domain endpoints + guards.
-# Usage: smoke.sh <monolith|user|tenant|all>
+# Smoke-test one or all running assemblies: OpenAPI + domain endpoints + guards.
+# Usage: smoke.sh [<mode>|all]   (modes: $ALL_MODES in common.sh)
+# Domain probes exist for monolith/user/tenant; other assemblies get the
+# OpenAPI guard only, so 'all' expects every assembly to be running.
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 
@@ -64,7 +66,7 @@ smoke_tenant() {
 
 smoke_one() {
   local mode="$1"
-  mode_config "$mode"
+  mode_config "$mode" || fail "boot jar not found for $mode; run: bash scripts/deploy/build.sh $mode"
   local base="http://127.0.0.1:${PORT}"
   is_running "$PID_FILE" || fail "$mode is not running; run: bash scripts/deploy/start.sh $mode"
   smoke_openapi "$base" "$mode"
@@ -72,12 +74,17 @@ smoke_one() {
     monolith) smoke_user "$base" "$mode"; smoke_tenant "$base" "$mode" ;;
     user) smoke_user "$base" "$mode" ;;
     tenant) smoke_tenant "$base" "$mode" ;;
+    *) info "[$mode] OpenAPI-only smoke (no domain probe defined)" ;;
   esac
   info "[$mode] smoke OK"
 }
 
 case "$TARGET" in
-  monolith|user|tenant) smoke_one "$TARGET" ;;
-  all) smoke_one monolith; smoke_one user; smoke_one tenant ;;
-  *) fail "target must be monolith, user, tenant, or all" ;;
+  all) for m in $ALL_MODES; do smoke_one "$m"; done ;;
+  *)
+    case " $ALL_MODES " in
+      *" $TARGET "*) smoke_one "$TARGET" ;;
+      *) fail "target must be one of: $ALL_MODES, all" ;;
+    esac
+    ;;
 esac

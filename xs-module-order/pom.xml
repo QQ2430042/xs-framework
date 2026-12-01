@@ -27,6 +27,10 @@
     </dependency>
     <dependency>
       <groupId>com.xsframework</groupId>
+      <artifactId>xs-api-outbox</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.xsframework</groupId>
       <artifactId>xs-api-authz</artifactId>
     </dependency>
     <dependency>

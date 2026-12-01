@@ -21,9 +21,12 @@
     <module>xs-api-config</module>
     <module>xs-api-authz</module>
     <module>xs-api-order</module>
+    <module>xs-api-outbox</module>
     <module>xs-adapter-user-http</module>
+    <module>xs-adapter-audit-http</module>
     <module>xs-starter-web</module>
     <module>xs-starter-data</module>
+    <module>xs-starter-outbox</module>
     <module>xs-module-user</module>
     <module>xs-module-tenant</module>
     <module>xs-module-auth</module>
@@ -39,6 +42,7 @@
     <module>xs-app-config</module>
     <module>xs-app-authz</module>
     <module>xs-app-order</module>
+    <module>xs-app-console</module>
     <module>xs-tests/xs-arch-tests</module>
     <module>xs-tests/xs-integration-tests</module>
   </modules>

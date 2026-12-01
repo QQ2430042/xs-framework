@@ -14,7 +14,7 @@ CREATE TABLE st_audit_event (
     target_type      VARCHAR(64),
     target_id        VARCHAR(36),
     outcome_code     VARCHAR(16)  NOT NULL DEFAULT 'SUCCESS',
-    detail_json      CLOB,
+    detail_json      VARCHAR(8192),
     source_ip        VARCHAR(64),
     occurred_at      TIMESTAMP    NOT NULL,
     version          BIGINT       NOT NULL DEFAULT 0,

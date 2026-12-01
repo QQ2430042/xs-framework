@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
 # Start one deployment mode in the background.
-# Usage: start.sh <monolith|user|tenant> [--profile pg]
+# Usage: start.sh <mode> [--profile pg]
+# Modes: monolith, user, tenant, auth, audit, config, authz, order, console
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 
 MODE="${1:-}"
 PROFILE="${2:-}"
-[ -n "$MODE" ] || fail "usage: start.sh <monolith|user|tenant> [--profile pg]"
+[ -n "$MODE" ] || fail "usage: start.sh <mode> [--profile pg] (modes: monolith, user, tenant, auth, audit, config, authz, order, console)"
 
-mode_config "$MODE"
+mode_config "$MODE" || fail "boot jar not found for $MODE; run: bash scripts/deploy/build.sh $MODE"
 JAVA_BIN="$(resolve_java)"
 
 if is_running "$PID_FILE"; then

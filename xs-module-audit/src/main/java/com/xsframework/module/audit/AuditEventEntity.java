@@ -4,7 +4,6 @@ import com.xsframework.starter.data.GlobalEntity;
 import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.Lob;
 import jakarta.persistence.Table;
 import org.hibernate.annotations.SQLRestriction;
 
@@ -47,8 +46,7 @@ public class AuditEventEntity extends GlobalEntity {
     @Column(name = "outcome_code", length = 16, nullable = false)
     private String outcomeCode;
 
-    @Lob
-    @Column(name = "detail_json")
+    @Column(name = "detail_json", length = 8192)
     private String detailJson;
 
     @Column(name = "source_ip", length = 64)

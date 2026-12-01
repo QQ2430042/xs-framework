@@ -152,6 +152,26 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
+        <groupId>com.xsframework</groupId>
+        <artifactId>xs-api-outbox</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xsframework</groupId>
+        <artifactId>xs-starter-outbox</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xsframework</groupId>
+        <artifactId>xs-adapter-audit-http</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xsframework</groupId>
+        <artifactId>xs-app-console</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-dependencies</artifactId>
         <version>${spring-boot.version}</version>

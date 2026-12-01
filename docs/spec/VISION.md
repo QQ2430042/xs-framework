@@ -36,7 +36,7 @@ Rules that make both modes possible:
 3. A port has two adapter flavours: a local bean inside the monolith, and a remote adapter (Spring HTTP Interface Client over HTTP/JSON) inside a standalone service. The module code is identical. gRPC is deliberately not adopted (ADR 0003).
 4. Each domain owns its tables and Flyway scripts. Cross-domain reads go through ports, never through joins.
 5. `tenant_id` is on every business table; Hibernate `@TenantId` plus PostgreSQL RLS enforce isolation in both modes.
-6. Domain events carry `tenant_id`; in-process publishing in the monolith is replaced by an outbox-driven broker in microservices.
+6. Domain events carry `tenant_id`; in-process publishing in the monolith is replaced by a **per-service local outbox** plus a pluggable delivery sink (HTTP adapter today, broker later) in microservices. The outbox row shares the business transaction, so a split does not lose events.
 
 ## Tenant context propagation
 
@@ -53,25 +53,26 @@ The production profile disables header trust (`xs.tenant.allow-header=false`) an
 | Shared base: `common`, `api`, `starter-web`, `starter-data` | Done |
 | Vertical slices: `user` and `tenant` modules + monolith/user/tenant assemblies | Done |
 | Layer boundaries enforced by ArchUnit, CI gates G01-G07 | Done |
-| Tenant context + Hibernate multi-tenancy + PG RLS scripts | Skeleton done; RLS not verified on a real PG19 instance |
+| Tenant context + Hibernate multi-tenancy + PG RLS scripts | Done; W04 isolation verified on real PostgreSQL 17.12 (V1–V16: 14 tables / 15 policies). Five of six paths pass — REST, JPQL, native query, JdbcClient, batch job; cache deferred to observability. PG19 image still unavailable for a re-run |
 | Console domain: `tenant` (control-plane registry) | Done: create/list/get/status-change, global registry, `GlobalEntity`, Flyway V3/V4 |
 | Console domain: `auth` (JWT, refresh rotation, revocation, kid rotation) | Done: `xs-api-auth` / `xs-module-auth` / `xs-app-auth`, Flyway V5/V6, ADR 0007 |
 | Console domain: `authorization` (permission points, deny by default) | Done: `xs-api-authz` / `xs-module-authz` / `xs-app-authz`, full RBAC (4 tables V11/V12), `@RequirePermission` + interceptor, deny-by-default on annotated endpoints (ADR 0010) |
 | Console domain: `audit` / `config` | Done: `st_audit_event` (append-only, GlobalEntity), `st_config_item` (tenant-private), Flyway V7–V10, ADR 0008; audit instrumentation on user/tenant/auth write paths |
 | JWT verification filter + production profile | Done: `JwtTenantFilter` in `xs-module-auth` verifies bearer JWT from `tid` claim when `allow-header=false`; bootstrap auth endpoints remain header-trusted (ADR 0009); `application-prod.yml` added |
 | Business domain: `order` (first data-plane slice) | Done: `xs-api-order` / `xs-module-order` / `xs-app-order`, `st_order` + `st_order_item` (V13/V14), amount rollup + `CREATED -> PAID/CANCELLED`, `@RequirePermission` + audit events, dual assembly (ADR 0011) |
-| Remote adapter for `UserPort` | Done: HTTP/JSON declarative client (`@HttpExchange` + `RestClient`), tenant header propagation, local/remote bean switch; other domains can follow the same template |
-| Outbox + async event delivery | Not started (ADR 0003 defines the approach) |
+| Remote adapters for `UserPort` / `AuditPort` | Done: `xs-adapter-user-http` / `xs-adapter-audit-http`, HTTP/JSON declarative clients (`@HttpExchange` + `RestClient`), tenant header propagation, local/remote bean switch (ADR 0003) |
+| Outbox + async event delivery | Done: `xs-api-outbox` / `xs-starter-outbox` / `st_outbox_event` (V15/V16), same-transaction append, relay state machine with optimistic claim, manual retry, console endpoints, `OutboxDeliveryPort` pluggable sink (ADR 0012) |
+| Service split: `xs-app-console` / `xs-app-order` | Done: console (18088) owns control plane + outbox console; order (18087) owns its local outbox, scheduled relay and remote audit adapter. Two-process smoke verified on H2 and real PG (ADR 0012 / `HTTP_REMOTE_ADAPTER.md`) |
 | TraceId / MDC / observability | `ApiResponse.traceId` placeholder only |
 | Console UI | Not started |
 
-The framework is a **verified base plus control-plane domains and one real business domain**, not yet a complete console. Treat the goal above as the target state and grow into it domain by domain.
+The framework is a **verified base plus control-plane domains, one real business domain, a transactional outbox and a working two-service split**, not yet a complete console. Treat the goal above as the target state and grow into it domain by domain.
 
 ## Order of work
 
 1. Control plane complete: `tenant`, `auth`, `authorization`, `audit`, `config` and the JWT verification filter are done. Standalone services still use header mode; migrating them to JWT is part of step 3.
 2. Done: one real business domain (`order`) end to end using the same vertical-slice template, proving the base is reusable rather than console-specific (ADR 0011).
-3. Add remote adapters and outbox, then split `xs-app-console` / `xs-app-order` and verify with real PostgreSQL 19.
+3. Done: `AuditPort` remote adapter, transactional outbox, `xs-app-console` / `xs-app-order` split and real PostgreSQL verification (PG17.12; PG19 image still pending). Standalone services still use header mode — migrating them to JWT is part of step 4.
 4. Add observability and the console UI last, once the domain contracts are stable.
 
 Each step must keep `bash scripts/ci/verify.sh` green.

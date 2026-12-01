@@ -19,7 +19,10 @@ info() {
 # Every candidate is version-checked so a JDK 21 on JAVA_HOME never wins by accident.
 resolve_java() {
   local candidates=() candidate major seen=""
-  for j in "$ROOT"/.tools/jdk25/*/bin/java "$ROOT"/.tools/jdk25/*/bin/java.exe; do
+  # Support both a flat unpack (.tools/jdk25/bin/java) and a nested one
+  # (.tools/jdk25/<jdk-dir>/bin/java), whichever the download produced.
+  for j in "$ROOT"/.tools/jdk25/bin/java "$ROOT"/.tools/jdk25/bin/java.exe \
+           "$ROOT"/.tools/jdk25/*/bin/java "$ROOT"/.tools/jdk25/*/bin/java.exe; do
     [ -x "$j" ] && candidates+=("$j")
   done
   if [ -n "${JAVA_HOME:-}" ]; then
@@ -43,7 +46,13 @@ resolve_java() {
   fail "set JAVA_HOME to JDK 25 or keep the bundled .tools/jdk25"
 }
 
+# Canonical assembly list (one source of truth for start/stop/status/build/smoke).
+# Keep in sync with the case in mode_config; artifact is always "xs-app-<mode>".
+ALL_MODES="monolith user tenant auth audit config authz order console"
+
 # Populate ARTIFACT / PORT / JAR / PID_FILE / LOG_FILE for a mode.
+# Returns 1 when the boot jar is missing (instead of exiting) so status/stop can
+# degrade gracefully; callers that require a jar must handle the non-zero return.
 mode_config() {
   local mode="${1:-}"
   case "$mode" in
@@ -59,14 +68,41 @@ mode_config() {
       ARTIFACT="xs-app-tenant"
       PORT="${TENANT_PORT:-18082}"
       ;;
+    auth)
+      ARTIFACT="xs-app-auth"
+      PORT="${AUTH_PORT:-18083}"
+      ;;
+    audit)
+      ARTIFACT="xs-app-audit"
+      PORT="${AUDIT_PORT:-18084}"
+      ;;
+    config)
+      ARTIFACT="xs-app-config"
+      PORT="${CONFIG_PORT:-18085}"
+      ;;
+    authz)
+      ARTIFACT="xs-app-authz"
+      PORT="${AUTHZ_PORT:-18086}"
+      ;;
+    order)
+      ARTIFACT="xs-app-order"
+      PORT="${ORDER_PORT:-18087}"
+      ;;
+    console)
+      ARTIFACT="xs-app-console"
+      PORT="${CONSOLE_PORT:-18088}"
+      ;;
     *)
-      fail "mode must be 'monolith', 'user' or 'tenant', got: $mode"
+      fail "mode must be one of: $ALL_MODES (got: $mode)"
       ;;
   esac
   JAR="$(find "$ROOT/$ARTIFACT/target" -maxdepth 1 -name "$ARTIFACT-*-boot.jar" 2>/dev/null | LC_ALL=C sort | tail -1 || true)"
-  [ -n "$JAR" ] && [ -f "$JAR" ] || fail "boot jar not found for $mode; run: bash scripts/deploy/build.sh $mode"
   PID_FILE="$RUN_DIR/$mode.pid"
   LOG_FILE="$RUN_DIR/$mode.log"
+  if [ -n "$JAR" ] && [ -f "$JAR" ]; then
+    return 0
+  fi
+  return 1
 }
 
 wait_ready() {

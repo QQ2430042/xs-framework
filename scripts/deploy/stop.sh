@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Stop one or both deployment modes.
-# Usage: stop.sh <monolith|user|tenant|all>
+# Stop one or all deployment assemblies.
+# Usage: stop.sh [<mode>|all]   (modes: $ALL_MODES in common.sh)
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 
@@ -8,7 +8,7 @@ TARGET="${1:-all}"
 
 stop_one() {
   local mode="$1"
-  mode_config "$mode"
+  mode_config "$mode" 2>/dev/null || { info "$mode: no boot jar, skipping"; return 0; }
   if ! is_running "$PID_FILE"; then
     info "$mode is not running"
     return 0
@@ -30,7 +30,11 @@ stop_one() {
 }
 
 case "$TARGET" in
-  monolith|user|tenant) stop_one "$TARGET" ;;
-  all) stop_one monolith; stop_one user; stop_one tenant ;;
-  *) fail "target must be monolith, user, tenant, or all" ;;
+  all) for m in $ALL_MODES; do stop_one "$m"; done ;;
+  *)
+    case " $ALL_MODES " in
+      *" $TARGET "*) stop_one "$TARGET" ;;
+      *) fail "target must be one of: $ALL_MODES, all" ;;
+    esac
+    ;;
 esac

@@ -42,7 +42,7 @@ Version: 1.0.0
 - **G01/G02** 写在根 `pom.xml` 的 `maven-enforcer-plugin` 中。`xs-dependencies` 是独立 BOM，不参与 enforcer CLI 调用；其余模块继承根 POM。
 - **G03** 基线文件为 `docs/ci/dependency-tree-baseline.txt`。脚本把全部模块的 `dependency:tree` 汇总成 `.tools/dependency-tree/combined.txt`，统一换行后逐行 diff。
 - **G04** 已覆盖的 ArchUnit 规则：`api` 纯 Java、`common` 无框架依赖、业务模块互不依赖、app 装配互不依赖。
-- **G05** 同时 lint `docs/spec/openapi/user-api.yaml`、`docs/spec/openapi/tenant-api.yaml` 与 `docs/api/openapi.yaml`。当前 error 规则：`operation-description`、`operation-operationId`、`operation-operationId-unique`、`operation-tags`、`operation-4xx-response`。Spectral 6.15 没有内置 4xx 规则，规则集用 `schema` 函数补齐。关闭 `oas3-api-servers`、`info-contact`、`info-license`、`operation-tag-defined`，因为领域规格不承载部署元信息。运行时契约通过 Controller 的 `@Operation(description=...)`、`@ApiResponses`、`@Parameter(description=...)` 与 app 入口的 `@OpenAPIDefinition(info=@Info(...))` 满足规则。
+- **G05** 同时 lint `docs/spec/openapi/*.yaml`（user / tenant / auth / audit / config / authz / order / outbox 共 8 份 authored spec）与 `docs/api/openapi.yaml`。当前 error 规则：`operation-description`、`operation-operationId`、`operation-operationId-unique`、`operation-tags`、`operation-4xx-response`。Spectral 6.15 没有内置 4xx 规则，规则集用 `schema` 函数补齐。关闭 `oas3-api-servers`、`info-contact`、`info-license`、`operation-tag-defined`，因为领域规格不承载部署元信息。运行时契约通过 Controller 的 `@Operation(description=...)`、`@ApiResponses`、`@Parameter(description=...)` 与 app 入口的 `@OpenAPIDefinition(info=@Info(...))` 满足规则。
 - **G06** 通过正则解析 YAML 的 `paths` 区块，不依赖 PyYAML；调用方式为 `check-openapi-coverage.sh <spec1> [spec2 ...] <runtime>`，最后一个参数是运行时契约，其余全部为 authored spec。脚本先做并集（跨 spec 的路径/操作重复会直接失败），再要求双向路径/方法集合一致、同名操作 `operationId` 相同。
 - **G07** 随机可用端口启动 `xs-app-monolith-*-boot.jar`，优先使用 `JAVA_HOME/bin/java` 避免本机多 JDK 误启动，拉取 `/v3/api-docs.yaml`，把 server URL 端口归一化为 `PORT` 后 diff；启动失败会打印应用日志。
 
@@ -53,7 +53,7 @@ Version: 1.0.0
 | W01 | `requireUpperBoundDeps` | 关闭 | Boot 4.2 BOM 有意把 Jackson 3.1.8 / jackson-annotations 2.21 钉在 springdoc 请求版本之下；手工覆盖会违反版本纪律。待五步依赖核查出具结论后再开启 |
 | W02 | Secret scan / gitleaks | 已接入观察模式（2026-11-25） | 正则扫描已进 `verify.sh` 但只报告不阻断；仓库接入远端并运行一周零误报后，用 `STRICT_SECRETS=true` 转阻断 |
 | W03 | OWASP dependency-check | 未接入 | 建立 NVD 数据源与误报豁免流程后转阻断 |
-| W04 | PostgreSQL 19 RLS 六路径隔离测试 | 仅设计 | 有稳定 Testcontainers PG19 环境、六条路径全部通过后转阻断 |
+| W04 | PostgreSQL RLS 六路径隔离测试 | 已在真实 PostgreSQL 17.12 实测五条路径（2026-12-02）：V1–V16 全量迁移 14 表 / 15 policy；REST、JPQL、native query、JdbcClient、batch job 通过；cache 路径待 observability 阶段；PG19 镜像仍不可用，未复测 | 有稳定 PG19 环境、六条路径（含 cache）全部通过并固化为自动化用例后转阻断 |
 | W05 | Docker 镜像构建与启动冒烟 | 未接入 | 镜像产物纳入发布流程时转阻断 |
 | W06 | 运行时 OpenAPI 也跑 Spectral | 已升级为 G05（2026-11-25） | 已满足：运行时契约补齐 description/4xx/参数描述后纳入强门禁 |
 
@@ -62,6 +62,25 @@ Version: 1.0.0
 `scripts/ci/check-secrets.sh` 默认观察模式，命中只打印不失败；`STRICT_SECRETS=true` 时命中即失败。当前 pattern：AWS Access Key ID、RSA/EC/OPENSSH/DSA 私钥头、GitHub token、Slack token、JWT 三段式，以及 `password / passwd / secret / api[._-]?key / access[._-]?token / client[._-]?secret` 后接 8 位以上引号值。扫描排除 `.tools`、`target`、`.git`、`node_modules`、`.idea` 与脚本自身；证据落在 `.tools/secret-scan/hits.txt`。
 
 这是正则基线，不替代 gitleaks 的熵检测；转正前仍需引入正式 secret scanning 工具并跑一周零误报。
+
+### 4.2 W04 实测记录（2026-12-02，PostgreSQL 17.12）
+
+环境：`docker.m.daocloud.io/library/postgres:17-alpine`，容器 `xs-pg-verify`，宿主端口 `55432`。官方 `postgres:17-alpine` 拉取曾 TLS 超时，改用 daocloud 镜像源。
+
+| 检查 | 结果 |
+|---|---|
+| V1–V16 全量迁移（按版本号排序） | `EXIT=0`，14 张表 / 15 条 policy，`st_outbox_event` 2 条 policy |
+| DDL 兼容性 | 修复了 V7/V9 的 `CLOB` → `VARCHAR(8192)`（PG17 无 `clob` 类型），实体去掉 `@Lob` |
+| REST 路径 | `pg-tenant-a` 创建订单成功；`pg-tenant-b` 读同一订单返回 404 `NOT_FOUND` |
+| JPQL / `@TenantId` 路径 | `st_order` 表实际只有 `tenant_id=pg-tenant-a` 一行，跨租户查询不可见 |
+| native / JdbcClient 路径 | 普通角色 `xs_tenant_app` 在 `app.tenant_id=tenant-a` / `tenant-b` 下各只看到本租户 1 行 outbox |
+| WITH CHECK | `tenant-a` 连接写入 `tenant_id=tenant-b` 被 RLS 拒绝（`new row violates row-level security policy`） |
+| batch job 路径 | relay 在 sentinel (`__none__`) 上下文发现全部 3 个待投递租户，`claimedCount=3 / publishedCount=3`；显式 `tenant_id` 谓词仍只返回单租户 |
+| cache 路径 | 未实现（待 observability 阶段） |
+
+关键修正：V16 最初写了 `FOR SELECT TO xs_console USING (true)` 的跨租户发现策略，但 #14 的拓扑里 relay 跑在**业务服务**，其 login 不能持有 `xs_console` 角色（该角色连带放开全局租户 / 密钥 / 权限字典表）。改为仅当 `current_setting('app.tenant_id', true) = '__none__'`（即 `TenantIdResolver.SENTINEL`，无请求租户上下文）时生效的只读策略；`OutboxRelay.dispatch` 显式用 `TenantContext.call("__none__", ...)` 包住发现查询。修正前真实 PG 上 `claimedCount=1`（被请求租户收窄），修正后 `claimedCount=3`。
+
+未完成项：W04 文档目标版本仍为 PG19，当前镜像源只提供 PG17.12；六路径中 cache 未实现；这些验证目前是手工脚本，尚未固化为自动化用例，因此 W04 继续保持观察态、不阻断。
 
 ## 5. 变更流程
 

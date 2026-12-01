@@ -7,6 +7,8 @@ import com.xsframework.api.order.OrderItemCommand;
 import com.xsframework.api.order.OrderItemView;
 import com.xsframework.api.order.OrderPort;
 import com.xsframework.api.order.OrderView;
+import com.xsframework.api.outbox.OutboxEvent;
+import com.xsframework.api.outbox.OutboxPort;
 import com.xsframework.common.BusinessException;
 import com.xsframework.common.ErrorCode;
 import com.xsframework.common.Ids;
@@ -17,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,13 +37,16 @@ public class OrderService implements OrderPort {
     private final OrderRepository orderRepository;
     private final OrderItemRepository orderItemRepository;
     private final ObjectProvider<AuditPort> auditPort;
+    private final ObjectProvider<OutboxPort> outboxPort;
 
     public OrderService(OrderRepository orderRepository,
                         OrderItemRepository orderItemRepository,
-                        ObjectProvider<AuditPort> auditPort) {
+                        ObjectProvider<AuditPort> auditPort,
+                        ObjectProvider<OutboxPort> outboxPort) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
         this.auditPort = auditPort;
+        this.outboxPort = outboxPort;
     }
 
     @Override
@@ -88,6 +94,8 @@ public class OrderService implements OrderPort {
         }
 
         recordAudit("ORDER_CREATED", savedOrder.getId(), savedOrder.getOrderCode(), "SUCCESS");
+        stageEvent("ORDER_CREATED", savedOrder.getId(), savedOrder.getOrderCode(),
+                savedOrder.getOrderStatus(), savedOrder.getOrderTotalAmount());
         return toOrderView(savedOrder, savedItems);
     }
 
@@ -129,6 +137,8 @@ public class OrderService implements OrderPort {
         order.markStatus(targetStatus);
         OrderEntity savedOrder = orderRepository.saveAndFlush(order);
         recordAudit(actionCode, savedOrder.getId(), savedOrder.getOrderCode(), "SUCCESS");
+        stageEvent(actionCode, savedOrder.getId(), savedOrder.getOrderCode(),
+                savedOrder.getOrderStatus(), savedOrder.getOrderTotalAmount());
         return toOrderView(savedOrder, orderItemRepository.findByOrderId(orderId));
     }
 
@@ -149,6 +159,33 @@ public class OrderService implements OrderPort {
         } catch (RuntimeException ignored) {
             // Audit is best-effort; never fail the business operation.
         }
+    }
+
+    /**
+     * Stages a domain event in the caller's transaction (ADR 0003). Unlike audit, this call
+     * deliberately does NOT swallow failures: if the outbox row cannot be written, the business
+     * transaction must roll back, otherwise the event would be silently lost.
+     */
+    private void stageEvent(String eventTypeCode, String orderId, String orderCode,
+                            String orderStatus, BigDecimal orderTotalAmount) {
+        OutboxPort port = outboxPort.getIfAvailable();
+        if (port == null) {
+            return;
+        }
+        String payload = "{\"orderId\":\"" + escapeJson(orderId)
+                + "\",\"orderCode\":\"" + escapeJson(orderCode)
+                + "\",\"orderStatus\":\"" + escapeJson(orderStatus)
+                + "\",\"orderTotalAmount\":" + orderTotalAmount.toPlainString() + "}";
+        port.append(new OutboxEvent(Ids.uuid(), TenantContext.require(), Instant.now(),
+                eventTypeCode, "ORDER", orderId, payload));
+    }
+
+    private static String escapeJson(String value) {
+        if (value == null) {
+            return "";
+        }
+        return value.replace("\\", "\\\\").replace("\"", "\\\"")
+                .replace("\n", "\\n").replace("\r", "\\r");
     }
 
     private OrderView toOrderView(OrderEntity order, List<OrderItemEntity> items) {

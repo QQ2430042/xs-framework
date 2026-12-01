@@ -148,6 +148,8 @@
 
 ### 3.11 `xs-app-monolith` / `xs-app-user` / `xs-app-tenant` — 装配层
 
+> 本节记录初始基线快照（仅 user / tenant 两个域）。框架现已扩展到九种装配（含 console / order 服务拆分），最新清单见 `docs/spec/VISION.md` 与 `docs/guides/DEPLOYMENT.md`。
+
 三个 app 是**同一组模块的不同装配**，源码只有启动类与配置的差异：
 
 - `xs-app-monolith`：`@EntityScan("com.xsframework.module")`、`@EnableJpaRepositories("com.xsframework.module")`，装配 user + tenant 全部领域，端口 18080。

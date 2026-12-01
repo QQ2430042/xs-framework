@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Show status of both deployment modes.
+# Show status of every deployable assembly.
 set -euo pipefail
 source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/common.sh"
 
-for mode in monolith user tenant; do
+for mode in $ALL_MODES; do
   ARTIFACT="" PORT="" JAR="" PID_FILE="" LOG_FILE=""
   mode_config "$mode" 2>/dev/null || { printf '%-10s no boot jar\n' "$mode"; continue; }
   if is_running "$PID_FILE"; then

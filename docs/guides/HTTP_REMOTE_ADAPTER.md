@@ -92,4 +92,58 @@ curl -X POST http://127.0.0.1:18081/api/v1/users \
 
 - 适配器**不得**被 `api.*` 引用（保持纯 Java 契约）。
 - 契约变更必须同时更新 authored spec 与运行时契约，G05/G06/G07 会拦截漂移。
-- 异步事件不走适配器，走 outbox（尚未实现）。
+- 异步事件不走同步适配器，走 transactional outbox（ADR 0012 已实现）；relay 的最终投递端可以是另一个 HTTP 适配器。
+
+## 6. 第二个适配器：`AuditPort`（控制面汇聚）
+
+`xs-adapter-audit-http` 是 `xs-app-order` 拆分时使用的真实适配器，与 `UserPort` 的写法一致：
+
+| 类 | 职责 |
+|---|---|
+| `AuditHttpExchange` | `@HttpExchange("/api/v1/audit-events")`：`POST` 记录、`GET /{id}`、`GET` 带可选过滤查询 |
+| `RemoteAuditPort` | `implements AuditPort`，把 `RecordAuditCommand` 原样发给 console（字段名与服务端 `RecordAuditRequest` 一致），必要时用 `TenantContext` 补齐 `tenantId` |
+| `TenantHeaderInterceptor` | 出站传播 `X-Tenant-Id` |
+| `AuditHttpAdapterAutoConfiguration` | 仅 `xs.adapters.audit.mode=remote` 时生效，`@ConditionalOnMissingBean(AuditPort.class)` |
+
+与 `UserPort` 不同：`xs-app-order` **不装配** `xs-module-audit`，所以本地 `AuditService` 根本不在 classpath，无需给本地实现加 `@ConditionalOnProperty`；`@ConditionalOnMissingBean` 只是防御性兜底。
+
+## 7. 服务拆分实测（console + order，已验证）
+
+```bash
+# 终端 1：控制面服务（本地 AuditService / 全局审计表 / outbox console）
+java -jar xs-app-console/target/xs-app-console-0.1.0-SNAPSHOT-boot.jar --server.port=18088
+
+# 终端 2：业务服务（本地 outbox + 定时 relay + remote audit adapter）
+XS_CONSOLE_URL=http://127.0.0.1:18088 \
+  java -jar xs-app-order/target/xs-app-order-0.1.0-SNAPSHOT-boot.jar --server.port=18087
+
+# 终端 3：在 18087 创建订单
+curl -X POST http://127.0.0.1:18087/api/v1/orders \
+  -H 'Content-Type: application/json' -H 'X-Tenant-Id: split-tenant' \
+  -d '{"orderCustomerId":"customer-001","orderItems":[{"productName":"Keyboard","itemQuantity":2,"itemUnitPrice":10.00}]}'
+```
+
+`xs-app-order` 的 `application.yml` 已默认设置：
+
+```yaml
+xs:
+  adapters:
+    audit:
+      mode: remote
+      base-url: ${XS_CONSOLE_URL:http://127.0.0.1:18088}
+  outbox:
+    delivery-mode: remote-audit
+    relay-enabled: true
+    relay-interval-ms: 3000
+```
+
+端到端链路：
+
+1. 业务写入 `st_order` / `st_order_item` / `st_outbox_event` 在**同一个本地事务**（ADR 0012）；
+2. `OrderService.recordAudit` 经 `RemoteAuditPort` 把 `ORDER_CREATED` 同步 POST 到 console 的 `/api/v1/audit-events`，`X-Tenant-Id` 由拦截器传播；
+3. `OutboxRelayScheduler` 每 3 秒跑一次 `OutboxRelay.dispatch(0)`，逐个租户显式 `TenantContext.call` 打开上下文；
+4. `AuditOutboxDeliveryConfiguration` 提供 `@Primary OutboxDeliveryPort`，把每条 `PENDING` 事件转成审计命令经 HTTP 投递到 console（`actorCode=OUTBOX_RELAY`），成功后行变 `PUBLISHED`。
+
+实测结果（双进程 H2）：创建订单 `code=0` / `tenantId=split-tenant` / 金额 `20.00`；console 查到 1 条 `ORDER_CREATED`（租户正确）；order 侧 outbox 初始 `PENDING`，等待定时 relay 后变 `PUBLISHED`；console 再查到 1 条 `actorCode=OUTBOX_RELAY` 的记录。
+
+拓扑说明：**每个装配 `xs-starter-outbox` 的服务拥有自己的本地 outbox 表与 relay**（否则跨库写就失去事务原子性）；console 的 outbox 端点查的是控制面自己产生的事件，当前为空。PostgreSQL 上 relay 的跨租户发现依赖 V16 的 sentinel 策略（`app.tenant_id = '__none__'`），业务服务的普通 login 即可工作，**不需要**授予 `xs_console` 角色（该角色会连带放开全局租户/密钥/权限字典表，属于越权）。

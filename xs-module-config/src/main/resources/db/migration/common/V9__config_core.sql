@@ -8,7 +8,7 @@ CREATE TABLE st_config_item (
     tenant_id        VARCHAR(36)  NOT NULL,
     config_item_code VARCHAR(16)  NOT NULL,
     config_key       VARCHAR(128) NOT NULL,
-    config_value     CLOB,
+    config_value     VARCHAR(8192),
     config_type      VARCHAR(16)  NOT NULL DEFAULT 'STRING',
     config_status    VARCHAR(16)  NOT NULL DEFAULT 'ACTIVE',
     version          BIGINT       NOT NULL DEFAULT 0,

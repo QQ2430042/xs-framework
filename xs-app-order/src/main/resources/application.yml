@@ -29,3 +29,12 @@ xs:
   tenant:
     rls-enabled: false
     allow-header: true
+  adapters:
+    audit:
+      mode: remote
+      base-url: ${XS_CONSOLE_URL:http://127.0.0.1:18088}
+  outbox:
+    delivery-mode: remote-audit
+    relay-enabled: true
+    relay-interval-ms: 3000
+    relay-initial-delay-ms: 3000

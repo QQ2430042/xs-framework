@@ -148,6 +148,94 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ApiResponseTenantView"
+  /api/v1/outbox-events/{outboxEventId}/retry:
+    post:
+      tags:
+      - Outbox
+      summary: Requeue a failed outbox event
+      description: Resets a FAILED event to PENDING with zero attempts so the relay
+        can deliver it again.
+      operationId: retryOutboxEvent
+      parameters:
+      - name: outboxEventId
+        in: path
+        description: Outbox event identifier.
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Requeued
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseOutboxEventView"
+        "400":
+          description: Event is not in FAILED status
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseOutboxEventView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseOutboxEventView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseOutboxEventView"
+        "404":
+          description: Outbox event not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseOutboxEventView"
+  /api/v1/outbox-events/dispatch:
+    post:
+      tags:
+      - Outbox
+      summary: Dispatch pending outbox events
+      description: Runs one relay batch over due pending events for every tenant;
+        returns the state-machine outcome.
+      operationId: dispatchOutboxEvents
+      parameters:
+      - name: batchSize
+        in: query
+        description: Maximum rows to claim; capped by xs.outbox.dispatch-batch-size.
+        required: false
+        schema:
+          type: integer
+          format: int32
+          default: 0
+      responses:
+        "200":
+          description: Dispatched
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseOutboxDispatchResult"
+        "400":
+          description: Invalid batch size
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseOutboxDispatchResult"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseOutboxDispatchResult"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseOutboxDispatchResult"
   /api/v1/orders:
     get:
       tags:
@@ -872,6 +960,91 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ApiResponseTenantView"
+  /api/v1/outbox-events:
+    get:
+      tags:
+      - Outbox
+      summary: List outbox events
+      description: "Lists staged events visible to the current tenant, optionally\
+        \ filtered by delivery status."
+      operationId: listOutboxEvents
+      parameters:
+      - name: deliveryStatusCode
+        in: query
+        description: "Optional delivery status filter: PENDING, PUBLISHED or FAILED."
+        required: false
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Listed
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListOutboxEventView"
+        "400":
+          description: Missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListOutboxEventView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListOutboxEventView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListOutboxEventView"
+  /api/v1/outbox-events/{outboxEventId}:
+    get:
+      tags:
+      - Outbox
+      summary: Get an outbox event by id
+      description: Returns one staged event belonging to the current tenant.
+      operationId: getOutboxEvent
+      parameters:
+      - name: outboxEventId
+        in: path
+        description: Outbox event identifier.
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseOutboxEventView"
+        "400":
+          description: Missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseOutboxEventView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseOutboxEventView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseOutboxEventView"
+        "404":
+          description: Outbox event not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseOutboxEventView"
   /api/v1/orders/{orderId}:
     get:
       tags:
@@ -1084,6 +1257,78 @@ components:
           enum:
           - ACTIVE
           - SUSPENDED
+    ApiResponseOutboxEventView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/OutboxEventView"
+        traceId:
+          type: string
+    OutboxEventView:
+      type: object
+      properties:
+        outboxEventId:
+          type: string
+        outboxEventCode:
+          type: string
+        tenantId:
+          type: string
+        eventId:
+          type: string
+        eventTypeCode:
+          type: string
+        aggregateTypeCode:
+          type: string
+        aggregateId:
+          type: string
+        eventPayloadJson:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+        deliveryStatusCode:
+          type: string
+        deliveryAttemptCount:
+          type: integer
+          format: int32
+        nextRetryAt:
+          type: string
+          format: date-time
+        publishedAt:
+          type: string
+          format: date-time
+        lastErrorMessage:
+          type: string
+    ApiResponseOutboxDispatchResult:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/OutboxDispatchResult"
+        traceId:
+          type: string
+    OutboxDispatchResult:
+      type: object
+      properties:
+        claimedCount:
+          type: integer
+          format: int32
+        publishedCount:
+          type: integer
+          format: int32
+        retriedCount:
+          type: integer
+          format: int32
+        failedCount:
+          type: integer
+          format: int32
     CreateOrderRequest:
       type: object
       properties:
@@ -1530,6 +1775,19 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TenantView"
+        traceId:
+          type: string
+    ApiResponseListOutboxEventView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/OutboxEventView"
         traceId:
           type: string
     ApiResponseListOrderView:
