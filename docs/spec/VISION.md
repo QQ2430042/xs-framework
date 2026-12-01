@@ -65,15 +65,17 @@ The production profile disables header trust (`xs.tenant.allow-header=false`) an
 | Service split: `xs-app-console` / `xs-app-order` | Done: console (18088) owns control plane + outbox console; order (18087) owns its local outbox, scheduled relay and remote audit adapter. Two-process smoke verified on H2 and real PG (ADR 0012 / `HTTP_REMOTE_ADAPTER.md`) |
 | TraceId / MDC / observability | Done: framework-free `TraceContext` + `TraceIdFilter` (MDC, `X-Trace-Id` response header, sanitized inbound ids), `ApiResponse.traceId` auto-filled, both remote adapters and the outbox relay propagate/open the context, all nine assemblies log `trace=...` (ADR 0013) |
 | Console UI | Done: single-file static page served same-origin by `xs-app-console` at `/`, consuming runtime OpenAPI (tenants / audit / outbox / config / user) and displaying the trace id (ADR 0013). No `admin-ui` Java module, per ADR 0006 |
+| Control-plane production hardening | Done: `xs-app-console` `application-prod.yml` (JWT-verified APIs, public static UI), idempotent `PermissionPointSeeder` (7 global permission points, `SET LOCAL ROLE xs_console` on PG), traceId on hand-written 401/403 JSON, UI Bearer Token field, real boot-jar prod smoke (401 -> login -> 403 -> grant -> 200) (ADR 0014) |
 
-The framework is a **verified base plus control-plane domains, one real business domain, a transactional outbox, a working two-service split, end-to-end trace correlation and a static console UI**. Observability here means correlation only (no metrics / tracing exporters), and the UI has no login yet, so it is not a production-ready console. Treat the goal above as the target state and grow into it domain by domain.
+The framework is a **verified base plus control-plane domains, one real business domain, a transactional outbox, a working two-service split, end-to-end trace correlation, a static console UI and a production-hardened control plane**. Observability here means correlation only (no metrics / tracing exporters). The UI now takes a Bearer Token but has no built-in login page (the token is issued by the auth domain or externally); `xs-app-order` and the other standalone assemblies remain dev header mode. Treat the goal above as the target state and grow into it domain by domain.
 
 ## Order of work
 
 1. Control plane complete: `tenant`, `auth`, `authorization`, `audit`, `config` and the JWT verification filter are done. Standalone services still use header mode; migrating them to JWT is part of step 3.
 2. Done: one real business domain (`order`) end to end using the same vertical-slice template, proving the base is reusable rather than console-specific (ADR 0011).
 3. Done: `AuditPort` remote adapter, transactional outbox, `xs-app-console` / `xs-app-order` split and real PostgreSQL verification (PG17.12; PG19 image still pending). Standalone services still use header mode — migrating them to JWT is part of step 4.
-4. Done: end-to-end TraceId/MDC correlation, cross-service propagation, a static console UI served by `xs-app-console`, and real dual-process verification (ADR 0013). Metrics / tracing exporters and a production UI login remain out of scope for this step.
+4. Done: end-to-end TraceId/MDC correlation, cross-service propagation, a static console UI served by `xs-app-console`, and real dual-process verification (ADR 0013). Metrics / tracing exporters remain out of scope for this step.
+5. Done: control-plane production hardening — `xs-app-console` prod JWT profile, idempotent permission-point seeding, trace-aligned 401/403 JSON, public static UI with a Bearer Token field, and a real boot-jar end-to-end smoke (ADR 0014). A built-in UI login page and JWT migration for the remaining standalone services are still future work.
 
 Each step must keep `bash scripts/ci/verify.sh` green.
 
@@ -85,7 +87,7 @@ The five boundary-changing questions are now settled in `ADR 0006`:
 |---|---|---|
 | 1 | 租户身份来源 | Dev: `X-Tenant-Id` header. Prod: JWT claim issued by the internal `auth` domain; external IdP federation later |
 | 2 | 控制台范围 | `tenant` / `user` / `auth` / `authorization` / `audit` / `config` only; registry, config distribution and gateway rules stay outside this repo |
-| 3 | 管理台 UI | Separate frontend consuming OpenAPI; no `admin-ui` module here (delivered as a static page served by `xs-app-console`, ADR 0013) |
+| 3 | 管理台 UI | Separate frontend consuming OpenAPI; no `admin-ui` module here (delivered as a static page served by `xs-app-console`, ADR 0013; hardened for production with a Bearer Token field in ADR 0014) |
 | 4 | 单体数据库拓扑 | One database, one schema, `st_` / `sv_` prefixes; no schema-per-domain |
 | 5 | 首个业务域 | `order` |
 

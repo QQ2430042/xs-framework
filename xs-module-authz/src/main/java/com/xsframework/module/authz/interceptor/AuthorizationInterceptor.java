@@ -4,6 +4,7 @@ import com.xsframework.api.authz.AuthzPort;
 import com.xsframework.api.authz.RequirePermission;
 import com.xsframework.common.AuthPrincipal;
 import com.xsframework.common.ErrorCode;
+import com.xsframework.common.TraceContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.MediaType;
@@ -56,9 +57,13 @@ public class AuthorizationInterceptor implements HandlerInterceptor {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         ErrorCode errorCode = ErrorCode.FORBIDDEN;
+        // The trace id is either a sanitized inbound value or a generated hex id,
+        // so it is safe to embed without further escaping.
+        String traceId = TraceContext.current();
         String body = "{\"code\":\"" + errorCode.code()
                 + "\",\"message\":\"" + errorCode.message()
-                + "\",\"data\":null,\"traceId\":null}";
+                + "\",\"data\":null,\"traceId\":"
+                + (traceId == null ? "null" : "\"" + traceId + "\"") + "}";
         response.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
         return false;
     }

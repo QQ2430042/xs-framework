@@ -1,7 +1,8 @@
-# Production security posture (ADR 0009).
+# Production security posture (ADR 0009 / ADR 0014).
 # Tenant identity comes from a verified JWT claim, not from a client header.
-# RLS is enabled on real PostgreSQL; see application-pg.yml for datasource wiring.
+# RLS is owned by application-pg.yml (activated together with this profile):
+# enabling it here would wrap an H2 datasource in TenantRlsDataSource and fail
+# on select set_config(...) during a prod-profile smoke run.
 xs:
   tenant:
-    rls-enabled: true
     allow-header: false

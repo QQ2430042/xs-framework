@@ -48,6 +48,8 @@ class ConsoleUiIntegrationTest {
                 .andExpect(content().string(containsString("<meta charset=\"UTF-8\">")))
                 .andExpect(content().string(containsString("xs-framework")))
                 .andExpect(content().string(containsString("X-Trace-Id")))
+                .andExpect(content().string(containsString("id=\"token\"")))
+                .andExpect(content().string(containsString("Authorization")))
                 .andExpect(content().string(containsString("/api/v1/outbox-events")))
                 .andExpect(content().string(containsString("ADR 0013")))
                 .andExpect(header().exists("X-Trace-Id"));

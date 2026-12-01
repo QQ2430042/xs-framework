@@ -15,7 +15,7 @@
 
 3. **Inbound ids are untrusted.** `TraceContext.sanitize` accepts only `[A-Za-z0-9_-]{1,64}` after trimming; anything else is replaced by a freshly generated 32-character lowercase hex id. This prevents log forging through embedded newlines and header injection into downstream services.
 
-4. **The response envelope carries the id automatically.** `ApiResponse.ok` / `ApiResponse.fail` read `TraceContext.current()`, so success and error responses (including 404 / 400 from `GlobalExceptionHandler`) are consistent without touching any controller. The 401 JSON written by `JwtTenantFilter` is the only exception — it is hand-written to keep `xs-module-auth` free of Jackson — but the `X-Trace-Id` response header is still present.
+4. **The response envelope carries the id automatically.** `ApiResponse.ok` / `ApiResponse.fail` read `TraceContext.current()`, so success and error responses (including 404 / 400 from `GlobalExceptionHandler`) are consistent without touching any controller. The hand-written 401 (`JwtTenantFilter`) and 403 (`AuthorizationInterceptor`) JSON bodies were aligned in ADR 0014, so every JSON response now agrees with the `X-Trace-Id` header.
 
 5. **Remote calls propagate it.** Both `TenantHeaderInterceptor` implementations (`xs-adapter-user-http`, `xs-adapter-audit-http`) now forward `X-Trace-Id` alongside `X-Tenant-Id`. The receiving service's `TraceIdFilter` reuses the inbound id, so one trace spans order → console in a split deployment.
 

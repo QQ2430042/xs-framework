@@ -103,6 +103,10 @@
       <label for="trace">自定义 TraceId（留空则由服务端生成）</label>
       <input id="trace" placeholder="例如 ui-trace-001" autocomplete="off">
     </div>
+    <div class="field">
+      <label for="token">Bearer Token（生产 JWT 模式必填）</label>
+      <input id="token" placeholder="accessToken" autocomplete="off">
+    </div>
     <button id="btn-refresh">刷新全部</button>
     <button class="ghost" id="btn-clear-trace">清空 TraceId</button>
   </div>
@@ -179,7 +183,7 @@
 <footer>
   同一 JSON 响应体与 <code>X-Trace-Id</code> 响应头携带链路标识（ADR 0013）；控制台由
   <code>xs-app-console</code> 同源托管，直接消费运行时 OpenAPI，无独立前端构建产物。
-  生产环境请切换 JWT 模式，并为 <code>outbox:*</code> 权限点完成服务层 seeding。
+  生产环境请切换 JWT 模式、在上方填入 Bearer Token，并通过权限点 seeding 与角色绑定授予访问权限。
 </footer>
 
 <script>
@@ -215,6 +219,8 @@ async function api(path, opts) {
   const trace = $('trace').value.trim();
   if (tenant) headers['X-Tenant-Id'] = tenant;
   if (trace) headers['X-Trace-Id'] = trace;
+  const token = $('token').value.trim();
+  if (token) headers['Authorization'] = 'Bearer ' + token;
   if (o.body !== undefined) headers['Content-Type'] = 'application/json';
 
   const res = await fetch(path, {

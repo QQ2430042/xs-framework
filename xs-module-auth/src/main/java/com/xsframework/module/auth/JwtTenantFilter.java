@@ -3,6 +3,7 @@ package com.xsframework.module.auth;
 import com.xsframework.common.AuthPrincipal;
 import com.xsframework.common.ErrorCode;
 import com.xsframework.common.TenantContext;
+import com.xsframework.common.TraceContext;
 import com.xsframework.module.auth.crypto.JwtSigner;
 import com.xsframework.module.auth.crypto.SigningKeyProvider;
 import jakarta.servlet.FilterChain;
@@ -44,6 +45,9 @@ public class JwtTenantFilter extends OncePerRequestFilter {
 
     /** Paths that must remain reachable without a JWT (identity bootstrap + docs). */
     private static final Set<String> BOOTSTRAP_EXACT = Set.of(
+            // Static console assets are public (ADR 0014); every /api/v1/* endpoint
+            // still requires a bearer token. The UI supplies the token on its API calls.
+            "/", "/index.html", "/favicon.ico",
             "/api/v1/auth/login",
             "/api/v1/auth/refresh",
             "/api/v1/auth/logout",
@@ -129,9 +133,11 @@ public class JwtTenantFilter extends OncePerRequestFilter {
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         // Manual serialization keeps module-auth free of a Jackson dependency (G03 baseline).
+        String traceId = TraceContext.current();
         String body = "{\"code\":\"" + escape(errorCode.code())
                 + "\",\"message\":\"" + escape(message)
-                + "\",\"data\":null,\"traceId\":null}";
+                + "\",\"data\":null,\"traceId\":"
+                + (traceId == null ? "null" : "\"" + escape(traceId) + "\"") + "}";
         response.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
     }
 

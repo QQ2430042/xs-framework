@@ -23,7 +23,7 @@
 - `xs-starter-web` / `xs-starter-data` / `xs-starter-outbox` — Web / 数据 / 事务性 outbox 横切（`BaseEntity` 租户私有、`GlobalEntity` 控制面全局、`TraceIdFilter` + MDC）
 - `xs-module-user` / `xs-module-tenant` / `xs-module-auth` / `xs-module-audit` / `xs-module-config` / `xs-module-authz` / `xs-module-order` — 领域垂直切片：Entity / Repository / Service / Controller + Flyway
 - `xs-adapter-user-http` / `xs-adapter-audit-http` — HTTP 声明式远程适配器（`@HttpExchange` + `RestClient`），租户头与链路头透传
-- `xs-app-monolith`（18080）、`xs-app-user`（18081）、`xs-app-tenant`（18082）、`xs-app-auth`（18083）、`xs-app-audit`（18084）、`xs-app-config`（18085）、`xs-app-authz`（18086）、`xs-app-order`（18087）、`xs-app-console`（18088） — 九种装配；console 在 `/` 同源托管静态控制台 UI
+- `xs-app-monolith`（18080）、`xs-app-user`（18081）、`xs-app-tenant`（18082）、`xs-app-auth`（18083）、`xs-app-audit`（18084）、`xs-app-config`（18085）、`xs-app-authz`（18086）、`xs-app-order`（18087）、`xs-app-console`（18088） — 九种装配；console 在 `/` 同源托管静态控制台 UI，并额外提供生产 JWT profile（ADR 0014）
 - `xs-tests/xs-arch-tests` / `xs-tests/xs-integration-tests` — ArchUnit 边界门禁 + HTTP 全链路测试
 
 完整职责表：`docs/spec/MODULE_CATALOG.md`（初始基线快照；最新清单见 `docs/spec/VISION.md`）。
@@ -74,20 +74,33 @@ bash scripts/deploy/start.sh monolith
 
 控制台 UI 由 `xs-app-console` 在 `/` 同源托管（单文件静态页、无前端构建、无新增 Maven 依赖），直接消费运行时 OpenAPI，展示租户 / 审计 / outbox / 配置 / 用户，并并排显示响应头与响应体的 traceId；支持创建租户、执行 relay 投递、重投 `FAILED` 事件与自定义 trace id。启动 `bash scripts/deploy/start.sh console` 后打开 `http://127.0.0.1:18088/`。
 
+### 控制面生产化（ADR 0014）
+
+`xs-app-console` 新增 `application-prod.yml`：`allow-header=false` 强制从 Bearer JWT 建立租户上下文，静态 UI（`/`、`/index.html`、`/favicon.ico`）保持公开，但所有 `/api/v1/*` 一律要求 JWT。`PermissionPointSeeder` 在启动时幂等 seed 7 个全局权限点（真实 PG 上以 `SET LOCAL ROLE xs_console` 写入受 RLS 保护的字典）。`JwtTenantFilter` 的 401 与 `AuthorizationInterceptor` 的 403 手写 JSON 现在都携带 `traceId`，与 `ApiResponse` 对齐；UI 新增 Bearer Token 输入框，填入后 API 自动附带 `Authorization` header。
+
+```bash
+XS_AUTH_KEYS='prod-kid=<base64-secret>' XS_AUTH_BOOTSTRAP_KID='prod-kid' \
+  .tools/jdk25/bin/java -jar xs-app-console/target/xs-app-console-*-boot.jar \
+  --spring.profiles.active=prod --server.port=18088
+# 浏览器打开 http://127.0.0.1:18088/，在页面填入登录后取得的 accessToken
+```
+
+真实 boot jar 的生产端到端冒烟已验证：权限点 seeding（`inserted=7`）、无 token 401 带 traceId、登录后 403 带 traceId、经 JWT 保护的 authz 端点完成授权后 200 带 traceId。规格见 `docs/spec/authz/production-profile.spec.md`，设计见 `docs/adr/0014-control-plane-production-hardening.md`。
+
 ## 架构与 SDD
 
 - 架构总览：`docs/spec/ARCHITECTURE.md`
 - 目标与已定口径：`docs/spec/VISION.md`、`docs/adr/0006-five-architecture-calibers.md`
 - CI 门禁规则：`docs/spec/CI_GATES.md`
-- GWT 用例：`docs/spec/user/create-user.spec.md`、`docs/spec/tenant/manage-tenant.spec.md`、`docs/spec/order/create-order.spec.md`、`docs/spec/outbox/manage-outbox.spec.md`、`docs/spec/observability/trace-propagation.spec.md`
+- GWT 用例：`docs/spec/user/create-user.spec.md`、`docs/spec/tenant/manage-tenant.spec.md`、`docs/spec/order/create-order.spec.md`、`docs/spec/outbox/manage-outbox.spec.md`、`docs/spec/observability/trace-propagation.spec.md`、`docs/spec/authz/production-profile.spec.md`
 - authored OpenAPI：`docs/spec/openapi/`，运行时契约：`docs/api/openapi.{yaml,json}`
 
 ## 已知边界
 
-- observability 与控制台 UI 已完成（ADR 0013）：TraceId/MDC 全链路、跨服务传播、relay 显式上下文、九装配日志 pattern、console 静态 UI；16 个新增回归测试，全套 53 个测试通过。当前只做链路关联，不含 Micrometer/OTel 指标与 tracing exporter；UI 无登录，生产使用需 JWT 与 `outbox:*` 权限点 seeding。
+- observability 与控制台 UI 已完成（ADR 0013）：TraceId/MDC 全链路、跨服务传播、relay 显式上下文、九装配日志 pattern、console 静态 UI；16 个新增回归测试。控制面生产化（ADR 0014）另增 3 个生产 profile 集成用例，全套 **56 个测试**通过。当前只做链路关联，不含 Micrometer/OTel 指标与 tracing exporter；UI 无内置登录页（ADR 0014 仅提供 Bearer Token 输入，token 由 auth 域或外部颁发）。控制面生产化（JWT / 权限点 seeding / 401-403 traceId）已完成，见 ADR 0014。
 - W04 六路径租户隔离已在真实 **PostgreSQL 17.12** 上实测：V1–V16 全量迁移成功（14 表 / 15 policy），REST、JPQL、native query、JdbcClient、batch job 五条路径验证通过（跨租户读 404、WITH CHECK 拒绝越权写、sentinel 上下文下 relay 跨租户发现并投递 3 行）；cache 路径待 observability 阶段。文档目标版本仍写 PG19，需 PG19 镜像可用后复测；Docker 冒烟（W05）、OWASP 扫描（W03）仍未接入。
 - outbox 与服务拆分已完成（ADR 0003 / ADR 0012）：`st_outbox_event`（V15/V16）、`PENDING → PUBLISHED / PENDING / FAILED` 状态机与手动重投、order 写入同事务埋点、`xs-adapter-audit-http`、`xs-app-console`（18088）、`xs-app-order` remote 模式（定时 relay + 远程审计投递）。双进程冒烟与真实 PG 冒烟均通过。
-- `xs-app-console` / `xs-app-order` / `xs-app-authz` 等独立装配仍为 dev header 模式；生产环境迁移到 JWT 与权限点 seeding 属后续工作。outbox 控制台的 `outbox:read` / `outbox:dispatch` / `outbox:retry` 权限点需经服务层 seeding 才能在生产 JWT 模式下使用（全局权限字典受 RLS 保护，不能用 Flyway 插入）。
+- `xs-app-console` 已支持生产 JWT 模式（ADR 0014）：`application-prod.yml` + `PermissionPointSeeder` 幂等 seed `outbox:read` / `outbox:dispatch` / `outbox:retry` 等 7 个权限点（全局权限字典受 RLS 保护，不能用 Flyway 插入，PG 上以 `SET LOCAL ROLE xs_console` 写入）。`xs-app-order` / `xs-app-authz` 等其他独立装配仍为 dev header 模式，迁移到 JWT 属后续工作。
 - auth 域已完成登录/刷新/登出/密钥轮转（ADR 0007），audit/config 已完成（ADR 0008），JWT 验签过滤器已落地（ADR 0009）：`allow-header=false` 时从 JWT 的 `tid` claim 建立 `TenantContext`，伪造 header 无法越权；bootstrap 认证端点仍信任 header（登录时无 token）。生产用 `--spring.profiles.active=prod`。独立装配（app-user/tenant/audit/config）仍为 header 模式，迁移到 JWT 属后续服务拆分工作。
 - authorization 授权域已完成（ADR 0010）：完整 RBAC 四表（V11/V12）、`@RequirePermission` 注解 + 拦截器，生产 JWT 模式下标注端点 deny-by-default（无权限 403）；dev header 模式不强制。授权管理端点不进 header 白名单，需 JWT 调用。
 - order 首个业务域已完成（ADR 0011）：`st_order` + `st_order_item`（V13/V14）、金额由明细汇总、`CREATED -> PAID/CANCELLED` 状态流转、`@RequirePermission` 标注与审计事件，monolith 与 `xs-app-order`（18087）双装配。独立服务仍为 dev header 模式（不装配 JWT 过滤器与授权拦截器），全链路强制只在 monolith 生产 profile 生效。

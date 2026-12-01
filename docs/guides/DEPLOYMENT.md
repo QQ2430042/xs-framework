@@ -106,9 +106,24 @@ bash scripts/deploy/smoke.sh all   # 要求九种装配全部在跑，一般仅�
 
 开发态默认 `xs.tenant.allow-header=true`，用 `X-Tenant-Id` 头模拟租户，**不可用于生产**。生产态用 `--spring.profiles.active=prod` 且 `xs.tenant.allow-header=false`，由 `JwtTenantFilter` 验签 JWT 并从 `tid` claim 建立 `TenantContext`，伪造 header 无法越权；bootstrap 认证端点（登录/刷新/登出/凭证/密钥）仍信任 header，因为此时还没有 token。带 `@RequirePermission` 的端点在 JWT 模式下 deny-by-default（无权限 403），dev header 模式不强制。
 
-除 monolith 生产 profile 外，各独立装配当前仍是 dev header 模式；迁移到 JWT 与权限点 seeding 属于后续工作。详见 `docs/adr/0009-jwt-verification-filter.md` 与 `docs/adr/0010-authorization-rbac.md`。
+### 5.1 控制面生产 profile（`xs-app-console`，ADR 0014）
 
-### 5.1 链路关联（TraceId，ADR 0013）
+`xs-app-console` 提供 `application-prod.yml`：`allow-header=false` 强制从 Bearer JWT 建立租户上下文，静态 UI（`/`、`/index.html`、`/favicon.ico`）保持公开，但所有 `/api/v1/*` 一律要求 JWT；`xs.authz.seed-permissions` 默认开启，`PermissionPointSeeder` 在启动时幂等 seed 7 个全局权限点（真实 PG 上以 `SET LOCAL ROLE xs_console` 写入受 RLS 保护的字典）。prod profile **不**设置 `rls-enabled`，PG 的 RLS 包装由 `application-pg.yml` 负责，两者需同时激活——否则 H2 会被 `TenantRlsDataSource` 包装并在 `set_config` 上失败。
+
+```bash
+# start.sh 只识别 --profile pg；prod 需直接把 profile 传给 boot jar
+export XS_AUTH_KEYS='prod-kid=<base64-secret>'
+export XS_AUTH_BOOTSTRAP_KID='prod-kid'
+.tools/jdk25/bin/java -jar xs-app-console/target/xs-app-console-*-boot.jar \
+  --spring.profiles.active=prod --server.port=18088
+# 浏览器打开 http://127.0.0.1:18088/，在页面 Bearer Token 输入框填入登录后取得的 accessToken
+```
+
+UI 新增 Bearer Token 输入框，填入后 API 自动附带 `Authorization` header。401（`JwtTenantFilter`）与 403（`AuthorizationInterceptor`）手写 JSON 均带 `traceId`，与 `ApiResponse` 对齐。真实 boot jar 端到端冒烟已验证：权限点 seeding（`inserted=7`）→ 静态页 200 且带 `X-Trace-Id` → 无 token 401 带 traceId → 登录取 JWT → 无权限 403 带 traceId → 经 JWT 保护的 authz 端点完成 role/permission/user 绑定 → 200 带 traceId。规格见 `docs/spec/authz/production-profile.spec.md`，设计见 `docs/adr/0014-control-plane-production-hardening.md`。
+
+除 `monolith` 与 `xs-app-console` 生产 profile 外，其余独立装配（`order` / `authz` / `user` / `tenant` / `audit` / `config` / `auth`）当前仍是 dev header 模式；迁移到 JWT 与权限点 seeding 属于后续工作。详见 `docs/adr/0009-jwt-verification-filter.md`、`docs/adr/0010-authorization-rbac.md` 与 `docs/adr/0014-control-plane-production-hardening.md`。
+
+### 5.2 链路关联（TraceId，ADR 0013）
 
 每个请求由 `TraceIdFilter` 分配 `X-Trace-Id`：安全入站值（限 `[A-Za-z0-9_-]{1,64}`）复用，否则生成 32 位 hex；同时写入 SLF4J MDC、响应头与 `ApiResponse.traceId`，请求结束即清理。九个装配的日志行统一带 `trace=...`：
 
@@ -203,7 +218,7 @@ xs-app-console (18088)                xs-app-order (18087)
 | `xs.outbox.relay-enabled` / `relay-interval-ms` | `true` / `3000` | 定时 relay 开关与周期 |
 | `xs.outbox.max-delivery-attempts` / `retry-backoff-seconds` / `dispatch-batch-size` | `3` / `30` / `50` | 状态机退避与批量参数（`OutboxProperties`） |
 
-双进程冒烟已验证：业务服务创建订单 → 审计经 HTTP 落 console → 本地 outbox `PENDING` → 自动 relay 转 `PUBLISHED` → 事件再次经 HTTP 落 console。`console` 的 `XS_AUTH_KEYS` / `XS_AUTH_BOOTSTRAP_KID` 与 outbox 控制台的 `outbox:read` / `outbox:dispatch` / `outbox:retry` 权限点 seeding 属生产化后续工作。
+双进程冒烟已验证：业务服务创建订单 → 审计经 HTTP 落 console → 本地 outbox `PENDING` → 自动 relay 转 `PUBLISHED` → 事件再次经 HTTP 落 console。该拆分链路仍跑在 dev header 模式下（见第 5 节）；`console` 单独的生产 JWT profile、`XS_AUTH_KEYS` / `XS_AUTH_BOOTSTRAP_KID` 与 outbox 控制台的 `outbox:read` / `outbox:dispatch` / `outbox:retry` 权限点 seeding 已在 ADR 0014 完成（见 5.1 节），但把 `order` 侧也迁到 JWT 仍是后续工作。
 
 ## 8. 从单体切换到微服务
 
