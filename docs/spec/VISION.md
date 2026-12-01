@@ -56,7 +56,7 @@ The production profile disables header trust (`xs.tenant.allow-header=false`) an
 | Tenant context + Hibernate multi-tenancy + PG RLS scripts | Skeleton done; RLS not verified on a real PG19 instance |
 | Console domain: `tenant` (control-plane registry) | Done: create/list/get/status-change, global registry, `GlobalEntity`, Flyway V3/V4 |
 | Console domain: `auth` (JWT, refresh rotation, revocation, kid rotation) | Done: `xs-api-auth` / `xs-module-auth` / `xs-app-auth`, Flyway V5/V6, ADR 0007 |
-| Console domain: `authorization` (permission points, deny by default) | Not started; depends on JWT filter establishing identity |
+| Console domain: `authorization` (permission points, deny by default) | Done: `xs-api-authz` / `xs-module-authz` / `xs-app-authz`, full RBAC (4 tables V11/V12), `@RequirePermission` + interceptor, deny-by-default on annotated endpoints (ADR 0010) |
 | Console domain: `audit` / `config` | Done: `st_audit_event` (append-only, GlobalEntity), `st_config_item` (tenant-private), Flyway V7–V10, ADR 0008; audit instrumentation on user/tenant/auth write paths |
 | JWT verification filter + production profile | Done: `JwtTenantFilter` in `xs-module-auth` verifies bearer JWT from `tid` claim when `allow-header=false`; bootstrap auth endpoints remain header-trusted (ADR 0009); `application-prod.yml` added |
 | Any business domain (`order`, `product`, ...) | Not started |
@@ -69,7 +69,7 @@ The framework is a **verified base plus one sample domain**, not yet a complete 
 
 ## Order of work
 
-1. Control plane: `tenant`, `auth`, `audit`, `config` and the JWT verification filter are done; next `authorization` (can now rely on an authenticated identity). Standalone services still use header mode; migrating them to JWT is part of step 3.
+1. Control plane complete: `tenant`, `auth`, `authorization`, `audit`, `config` and the JWT verification filter are done. Standalone services still use header mode; migrating them to JWT is part of step 3. Next: first business domain (`order`).
 2. Add one real business domain end to end (e.g. `order`) using the same vertical-slice template, proving the base is reusable rather than console-specific.
 3. Add remote adapters and outbox, then split `xs-app-console` / `xs-app-order` and verify with real PostgreSQL 19.
 4. Add observability and the console UI last, once the domain contracts are stable.

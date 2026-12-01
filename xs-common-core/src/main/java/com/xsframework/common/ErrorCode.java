@@ -14,4 +14,8 @@ public record ErrorCode(String code, String message) {
     public static final ErrorCode SIGNING_KEY_NOT_FOUND = new ErrorCode("SIGNING_KEY_NOT_FOUND", "No active signing key");
     public static final ErrorCode CREDENTIAL_CONFLICT = new ErrorCode("CREDENTIAL_CONFLICT", "Credential already exists");
     public static final ErrorCode CONFIG_KEY_EXISTS = new ErrorCode("CONFIG_KEY_EXISTS", "Config key already exists for tenant");
+    public static final ErrorCode PERMISSION_KEY_EXISTS = new ErrorCode("PERMISSION_KEY_EXISTS", "Permission key already exists");
+    public static final ErrorCode FORBIDDEN = new ErrorCode("FORBIDDEN", "Permission denied");
+    public static final ErrorCode ROLE_NOT_FOUND = new ErrorCode("ROLE_NOT_FOUND", "Role not found");
+    public static final ErrorCode PERMISSION_POINT_NOT_FOUND = new ErrorCode("PERMISSION_POINT_NOT_FOUND", "Permission point not found");
 }

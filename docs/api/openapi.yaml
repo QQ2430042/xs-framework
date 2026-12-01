@@ -193,6 +193,150 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ApiResponseConfigView"
+  /api/v1/authz/user-roles:
+    get:
+      tags:
+      - Authorization
+      summary: List user roles
+      description: Lists role bindings for a user.
+      operationId: listUserRoles
+      parameters:
+      - name: userId
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "400":
+          description: Invalid request or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListUserRoleView"
+    post:
+      tags:
+      - Authorization
+      summary: Bind role to user
+      description: Binds a user (JWT sub) to a role in the current tenant.
+      operationId: bindUserRole
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BindUserRoleRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid request or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseUserRoleView"
+  /api/v1/authz/roles:
+    get:
+      tags:
+      - Authorization
+      summary: List roles
+      description: Lists active roles in the current tenant.
+      operationId: listRoles
+      responses:
+        "400":
+          description: Invalid request or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListRoleView"
+    post:
+      tags:
+      - Authorization
+      summary: Create a role
+      description: Creates a tenant-private role.
+      operationId: createRole
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateRoleRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid request or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseRoleView"
+  /api/v1/authz/role-permissions:
+    get:
+      tags:
+      - Authorization
+      summary: List role permissions
+      description: Lists permission bindings for a role.
+      operationId: listRolePermissions
+      parameters:
+      - name: roleId
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "400":
+          description: Invalid request or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListRolePermissionView"
+    post:
+      tags:
+      - Authorization
+      summary: Bind permission to role
+      description: Binds a permission point to a role in the current tenant.
+      operationId: bindPermission
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BindPermissionRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid request or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseRolePermissionView"
+  /api/v1/authz/permission-points:
+    get:
+      tags:
+      - Authorization
+      summary: List permission points
+      description: Lists all active global permission points.
+      operationId: listPermissionPoints
+      responses:
+        "400":
+          description: Invalid request or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListPermissionPointView"
+    post:
+      tags:
+      - Authorization
+      summary: Create a permission point
+      description: Creates a global permission-point definition.
+      operationId: createPermissionPoint
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePermissionPointRequest"
+        required: true
+      responses:
+        "400":
+          description: Invalid request or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponsePermissionPointView"
   /api/v1/auth/refresh:
     post:
       tags:
@@ -733,6 +877,140 @@ components:
           enum:
           - ACTIVE
           - SUSPENDED
+    BindUserRoleRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+          minLength: 1
+        roleId:
+          type: string
+          minLength: 1
+      required:
+      - roleId
+      - userId
+    ApiResponseUserRoleView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/UserRoleView"
+        traceId:
+          type: string
+    UserRoleView:
+      type: object
+      properties:
+        userRoleId:
+          type: string
+        userRoleCode:
+          type: string
+        userId:
+          type: string
+        roleId:
+          type: string
+    CreateRoleRequest:
+      type: object
+      properties:
+        roleName:
+          type: string
+          minLength: 1
+      required:
+      - roleName
+    ApiResponseRoleView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/RoleView"
+        traceId:
+          type: string
+    RoleView:
+      type: object
+      properties:
+        roleId:
+          type: string
+        roleCode:
+          type: string
+        tenantId:
+          type: string
+        roleName:
+          type: string
+        roleStatus:
+          type: string
+    BindPermissionRequest:
+      type: object
+      properties:
+        roleId:
+          type: string
+          minLength: 1
+        permissionPointId:
+          type: string
+          minLength: 1
+      required:
+      - permissionPointId
+      - roleId
+    ApiResponseRolePermissionView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/RolePermissionView"
+        traceId:
+          type: string
+    RolePermissionView:
+      type: object
+      properties:
+        rolePermissionId:
+          type: string
+        rolePermissionCode:
+          type: string
+        roleId:
+          type: string
+        permissionPointId:
+          type: string
+    CreatePermissionPointRequest:
+      type: object
+      properties:
+        permissionKey:
+          type: string
+          minLength: 1
+        permissionDesc:
+          type: string
+      required:
+      - permissionKey
+    ApiResponsePermissionPointView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/PermissionPointView"
+        traceId:
+          type: string
+    PermissionPointView:
+      type: object
+      properties:
+        permissionPointId:
+          type: string
+        permissionPointCode:
+          type: string
+        permissionKey:
+          type: string
+        permissionDesc:
+          type: string
+        permissionStatus:
+          type: string
     RefreshRequest:
       type: object
       properties:
@@ -981,6 +1259,58 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ConfigView"
+        traceId:
+          type: string
+    ApiResponseListUserRoleView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/UserRoleView"
+        traceId:
+          type: string
+    ApiResponseListRoleView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/RoleView"
+        traceId:
+          type: string
+    ApiResponseListRolePermissionView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/RolePermissionView"
+        traceId:
+          type: string
+    ApiResponseListPermissionPointView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/PermissionPointView"
         traceId:
           type: string
     ApiResponseListAuditEventView:

@@ -122,6 +122,21 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
+        <groupId>com.xsframework</groupId>
+        <artifactId>xs-api-authz</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xsframework</groupId>
+        <artifactId>xs-module-authz</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xsframework</groupId>
+        <artifactId>xs-app-authz</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-dependencies</artifactId>
         <version>${spring-boot.version}</version>

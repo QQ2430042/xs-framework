@@ -70,7 +70,7 @@ bash scripts/deploy/start.sh user -- \
 
 - PG RLS 六路径（W04）、Docker 冒烟（W05）、OWASP 扫描（W03）需要 Docker + PG19 环境，当前未实测。
 - auth 域已完成登录/刷新/登出/密钥轮转（ADR 0007），audit/config 已完成（ADR 0008），JWT 验签过滤器已落地（ADR 0009）：`allow-header=false` 时从 JWT 的 `tid` claim 建立 `TenantContext`，伪造 header 无法越权；bootstrap 认证端点仍信任 header（登录时无 token）。生产用 `--spring.profiles.active=prod`。独立装配（app-user/tenant/audit/config）仍为 header 模式，迁移到 JWT 属后续服务拆分工作。
-- `authorization`（授权/权限点）尚未开始。
+- authorization 授权域已完成（ADR 0010）：完整 RBAC 四表（V11/V12）、`@RequirePermission` 注解 + 拦截器，生产 JWT 模式下标注端点 deny-by-default（无权限 403）；dev header 模式不强制。授权管理端点不进 header 白名单，需 JWT 调用。
 - V1–V6 迁移脚本在基线阶段被直接修改过；上线后任何变更必须走新增迁移。
 
 ## License

@@ -1,0 +1,222 @@
+openapi: 3.1.0
+info:
+  title: Authorization API
+  description: Contract for RBAC roles, permission points and bindings.
+  version: 1.0.0
+paths:
+  /api/v1/authz/permission-points:
+    post:
+      tags: [Authorization]
+      operationId: createPermissionPoint
+      summary: Create a permission point
+      description: Creates a global permission-point definition.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreatePermissionPointRequest'
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PermissionPointResponse'
+        '400':
+          description: Permission key conflict
+    get:
+      tags: [Authorization]
+      operationId: listPermissionPoints
+      summary: List permission points
+      description: Lists all active global permission points.
+      responses:
+        '200':
+          description: Listed
+        '400':
+          description: Missing tenant context
+  /api/v1/authz/roles:
+    post:
+      tags: [Authorization]
+      operationId: createRole
+      summary: Create a role
+      description: Creates a tenant-private role.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoleRequest'
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoleResponse'
+        '400':
+          description: Missing tenant context
+    get:
+      tags: [Authorization]
+      operationId: listRoles
+      summary: List roles
+      description: Lists active roles in the current tenant.
+      responses:
+        '200':
+          description: Listed
+        '400':
+          description: Missing tenant context
+  /api/v1/authz/role-permissions:
+    post:
+      tags: [Authorization]
+      operationId: bindPermission
+      summary: Bind permission to role
+      description: Binds a permission point to a role in the current tenant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BindPermissionRequest'
+      responses:
+        '200':
+          description: Bound
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RolePermissionResponse'
+        '400':
+          description: Role or permission point not found
+    get:
+      tags: [Authorization]
+      operationId: listRolePermissions
+      summary: List role permissions
+      description: Lists permission bindings for a role.
+      parameters:
+        - name: roleId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Listed
+        '400':
+          description: Missing tenant context
+  /api/v1/authz/user-roles:
+    post:
+      tags: [Authorization]
+      operationId: bindUserRole
+      summary: Bind role to user
+      description: Binds a user (JWT sub) to a role in the current tenant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BindUserRoleRequest'
+      responses:
+        '200':
+          description: Bound
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserRoleResponse'
+        '400':
+          description: Role not found
+    get:
+      tags: [Authorization]
+      operationId: listUserRoles
+      summary: List user roles
+      description: Lists role bindings for a user.
+      parameters:
+        - name: userId
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Listed
+        '400':
+          description: Missing tenant context
+components:
+  schemas:
+    CreatePermissionPointRequest:
+      type: object
+      required: [permissionKey]
+      properties:
+        permissionKey:
+          type: string
+        permissionDesc:
+          type: string
+    CreateRoleRequest:
+      type: object
+      required: [roleName]
+      properties:
+        roleName:
+          type: string
+    BindPermissionRequest:
+      type: object
+      required: [roleId, permissionPointId]
+      properties:
+        roleId:
+          type: string
+        permissionPointId:
+          type: string
+    BindUserRoleRequest:
+      type: object
+      required: [userId, roleId]
+      properties:
+        userId:
+          type: string
+        roleId:
+          type: string
+    PermissionPointResponse:
+      type: object
+      properties:
+        permissionPointId:
+          type: string
+        permissionPointCode:
+          type: string
+        permissionKey:
+          type: string
+        permissionDesc:
+          type: string
+        permissionStatus:
+          type: string
+    RoleResponse:
+      type: object
+      properties:
+        roleId:
+          type: string
+        roleCode:
+          type: string
+        tenantId:
+          type: string
+        roleName:
+          type: string
+        roleStatus:
+          type: string
+    RolePermissionResponse:
+      type: object
+      properties:
+        rolePermissionId:
+          type: string
+        rolePermissionCode:
+          type: string
+        roleId:
+          type: string
+        permissionPointId:
+          type: string
+    UserRoleResponse:
+      type: object
+      properties:
+        userRoleId:
+          type: string
+        userRoleCode:
+          type: string
+        userId:
+          type: string
+        roleId:
+          type: string

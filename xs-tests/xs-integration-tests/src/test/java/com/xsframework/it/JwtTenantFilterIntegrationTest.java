@@ -80,20 +80,21 @@ class JwtTenantFilterIntegrationTest {
         String accessToken = JsonPath.read(login.getResponse().getContentAsString(), "$.data.accessToken");
 
         // 3) business endpoint with JWT only (no header): tenant context from tid claim
-        mockMvc.perform(post("/api/v1/users")
+        //    (config-items is unannotated; authorization is tested separately)
+        mockMvc.perform(post("/api/v1/config-items")
                         .header("Authorization", "Bearer " + accessToken)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"jwtcreated\",\"displayName\":\"JWT Created\"}"))
+                        .content("{\"configKey\":\"jwt-key\",\"configValue\":\"v\",\"configType\":\"STRING\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("0"))
                 .andExpect(jsonPath("$.data.tenantId").value(TENANT));
 
         // 4) spoofed header must NOT override the verified JWT claim
-        mockMvc.perform(post("/api/v1/users")
+        mockMvc.perform(post("/api/v1/config-items")
                         .header("Authorization", "Bearer " + accessToken)
                         .header("X-Tenant-Id", "evil-tenant")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"username\":\"jwtspoof\",\"displayName\":\"Spoof Test\"}"))
+                        .content("{\"configKey\":\"spoof-key\",\"configValue\":\"v\",\"configType\":\"STRING\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.code").value("0"))
                 .andExpect(jsonPath("$.data.tenantId").value(TENANT));

@@ -1,5 +1,6 @@
 package com.xsframework.module.auth;
 
+import com.xsframework.common.AuthPrincipal;
 import com.xsframework.common.ErrorCode;
 import com.xsframework.common.TenantContext;
 import com.xsframework.module.auth.crypto.JwtSigner;
@@ -93,6 +94,9 @@ public class JwtTenantFilter extends OncePerRequestFilter {
             String kid = jwtSigner.readKid(token);
             JwtSigner.Claims claims = jwtSigner.verify(token, signingKeyProvider.requireKey(kid));
             TenantContext.set(claims.tenantId());
+            // Hand off the verified identity to authorization interceptors (ADR 0010).
+            request.setAttribute(AuthPrincipal.REQUEST_ATTRIBUTE,
+                    new AuthPrincipal.Value(claims.subject(), claims.tenantId()));
             try {
                 filterChain.doFilter(request, response);
             } finally {

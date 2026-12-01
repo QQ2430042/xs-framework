@@ -1,5 +1,6 @@
 package com.xsframework.module.user.web;
 
+import com.xsframework.api.authz.RequirePermission;
 import com.xsframework.api.user.CreateUserCommand;
 import com.xsframework.api.user.UserPort;
 import com.xsframework.api.user.UserView;
@@ -29,6 +30,7 @@ public class UserController {
     }
 
     @PostMapping
+    @RequirePermission("user:create")
     @Operation(
             operationId = "createUser",
             summary = "Create a user",
