@@ -1,0 +1,199 @@
+openapi: 3.1.0
+info:
+  title: Order API
+  description: 'Contract for the first business domain: tenant-private orders with line items.'
+  version: 1.0.0
+paths:
+  /api/v1/orders:
+    post:
+      tags: [Order]
+      operationId: createOrder
+      summary: Create an order
+      description: Creates an order and its line items in one transaction; the total is the sum of line amounts.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateOrderRequest'
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          description: Invalid request or missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+    get:
+      tags: [Order]
+      operationId: listOrders
+      summary: List orders
+      description: Lists orders visible to the current tenant.
+      responses:
+        '200':
+          description: Listed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/OrderResponse'
+        '400':
+          description: Missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+  /api/v1/orders/{orderId}:
+    get:
+      tags: [Order]
+      operationId: getOrder
+      summary: Get an order by id
+      description: Returns one order with its line items, visible to the current tenant.
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: Order identifier.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          description: Missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Order not found
+  /api/v1/orders/{orderId}/pay:
+    post:
+      tags: [Order]
+      operationId: payOrder
+      summary: Pay an order
+      description: Transitions a CREATED order to PAID; a non-CREATED order is rejected.
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: Order identifier.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Paid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          description: Order status conflict
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Order not found
+  /api/v1/orders/{orderId}/cancel:
+    post:
+      tags: [Order]
+      operationId: cancelOrder
+      summary: Cancel an order
+      description: Transitions a CREATED order to CANCELLED; a non-CREATED order is rejected.
+      parameters:
+        - name: orderId
+          in: path
+          required: true
+          description: Order identifier.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Cancelled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResponse'
+        '400':
+          description: Order status conflict
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Order not found
+components:
+  schemas:
+    OrderItemRequest:
+      type: object
+      required: [productName, itemQuantity, itemUnitPrice]
+      properties:
+        productName:
+          type: string
+        itemQuantity:
+          type: integer
+          format: int32
+        itemUnitPrice:
+          type: number
+    CreateOrderRequest:
+      type: object
+      required: [orderCustomerId, orderItems]
+      properties:
+        orderCustomerId:
+          type: string
+        orderRemark:
+          type: string
+        orderItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItemRequest'
+    OrderItemResponse:
+      type: object
+      properties:
+        orderItemId:
+          type: string
+        orderItemCode:
+          type: string
+        orderId:
+          type: string
+        productName:
+          type: string
+        itemQuantity:
+          type: integer
+          format: int32
+        itemUnitPrice:
+          type: number
+        itemLineAmount:
+          type: number
+    OrderResponse:
+      type: object
+      properties:
+        orderId:
+          type: string
+        tenantId:
+          type: string
+        orderCode:
+          type: string
+        orderCustomerId:
+          type: string
+        orderTotalAmount:
+          type: number
+        orderStatus:
+          type: string
+        orderRemark:
+          type: string
+        orderItems:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItemResponse'

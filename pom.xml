@@ -20,6 +20,7 @@
     <module>xs-api-audit</module>
     <module>xs-api-config</module>
     <module>xs-api-authz</module>
+    <module>xs-api-order</module>
     <module>xs-adapter-user-http</module>
     <module>xs-starter-web</module>
     <module>xs-starter-data</module>
@@ -29,6 +30,7 @@
     <module>xs-module-audit</module>
     <module>xs-module-config</module>
     <module>xs-module-authz</module>
+    <module>xs-module-order</module>
     <module>xs-app-monolith</module>
     <module>xs-app-user</module>
     <module>xs-app-tenant</module>
@@ -36,6 +38,7 @@
     <module>xs-app-audit</module>
     <module>xs-app-config</module>
     <module>xs-app-authz</module>
+    <module>xs-app-order</module>
     <module>xs-tests/xs-arch-tests</module>
     <module>xs-tests/xs-integration-tests</module>
   </modules>

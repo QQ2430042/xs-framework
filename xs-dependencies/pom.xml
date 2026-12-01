@@ -137,6 +137,21 @@
         <version>${project.version}</version>
       </dependency>
       <dependency>
+        <groupId>com.xsframework</groupId>
+        <artifactId>xs-api-order</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xsframework</groupId>
+        <artifactId>xs-module-order</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xsframework</groupId>
+        <artifactId>xs-app-order</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-dependencies</artifactId>
         <version>${spring-boot.version}</version>

@@ -59,18 +59,18 @@ The production profile disables header trust (`xs.tenant.allow-header=false`) an
 | Console domain: `authorization` (permission points, deny by default) | Done: `xs-api-authz` / `xs-module-authz` / `xs-app-authz`, full RBAC (4 tables V11/V12), `@RequirePermission` + interceptor, deny-by-default on annotated endpoints (ADR 0010) |
 | Console domain: `audit` / `config` | Done: `st_audit_event` (append-only, GlobalEntity), `st_config_item` (tenant-private), Flyway V7–V10, ADR 0008; audit instrumentation on user/tenant/auth write paths |
 | JWT verification filter + production profile | Done: `JwtTenantFilter` in `xs-module-auth` verifies bearer JWT from `tid` claim when `allow-header=false`; bootstrap auth endpoints remain header-trusted (ADR 0009); `application-prod.yml` added |
-| Any business domain (`order`, `product`, ...) | Not started |
+| Business domain: `order` (first data-plane slice) | Done: `xs-api-order` / `xs-module-order` / `xs-app-order`, `st_order` + `st_order_item` (V13/V14), amount rollup + `CREATED -> PAID/CANCELLED`, `@RequirePermission` + audit events, dual assembly (ADR 0011) |
 | Remote adapter for `UserPort` | Done: HTTP/JSON declarative client (`@HttpExchange` + `RestClient`), tenant header propagation, local/remote bean switch; other domains can follow the same template |
 | Outbox + async event delivery | Not started (ADR 0003 defines the approach) |
 | TraceId / MDC / observability | `ApiResponse.traceId` placeholder only |
 | Console UI | Not started |
 
-The framework is a **verified base plus one sample domain**, not yet a complete console. Treat the goal above as the target state and grow into it domain by domain.
+The framework is a **verified base plus control-plane domains and one real business domain**, not yet a complete console. Treat the goal above as the target state and grow into it domain by domain.
 
 ## Order of work
 
-1. Control plane complete: `tenant`, `auth`, `authorization`, `audit`, `config` and the JWT verification filter are done. Standalone services still use header mode; migrating them to JWT is part of step 3. Next: first business domain (`order`).
-2. Add one real business domain end to end (e.g. `order`) using the same vertical-slice template, proving the base is reusable rather than console-specific.
+1. Control plane complete: `tenant`, `auth`, `authorization`, `audit`, `config` and the JWT verification filter are done. Standalone services still use header mode; migrating them to JWT is part of step 3.
+2. Done: one real business domain (`order`) end to end using the same vertical-slice template, proving the base is reusable rather than console-specific (ADR 0011).
 3. Add remote adapters and outbox, then split `xs-app-console` / `xs-app-order` and verify with real PostgreSQL 19.
 4. Add observability and the console UI last, once the domain contracts are stable.
 
@@ -90,4 +90,4 @@ The five boundary-changing questions are now settled in `ADR 0006`:
 
 Remote calls are HTTP/JSON only; gRPC was benchmarked and rejected in `ADR 0003`.
 
-See `ADR 0005` for the console/business module record, `MODULE_CATALOG.md` for the current module inventory, and `CI_GATES.md` for the enforced gates.
+See `ADR 0005` for the console/business module record, `MODULE_CATALOG.md` for the initial module inventory, and `CI_GATES.md` for the enforced gates.

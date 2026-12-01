@@ -18,4 +18,8 @@ public record ErrorCode(String code, String message) {
     public static final ErrorCode FORBIDDEN = new ErrorCode("FORBIDDEN", "Permission denied");
     public static final ErrorCode ROLE_NOT_FOUND = new ErrorCode("ROLE_NOT_FOUND", "Role not found");
     public static final ErrorCode PERMISSION_POINT_NOT_FOUND = new ErrorCode("PERMISSION_POINT_NOT_FOUND", "Permission point not found");
+    public static final ErrorCode ORDER_ITEMS_REQUIRED = new ErrorCode("ORDER_ITEMS_REQUIRED", "At least one order item is required");
+    public static final ErrorCode ORDER_ITEM_QUANTITY_INVALID = new ErrorCode("ORDER_ITEM_QUANTITY_INVALID", "Item quantity must be positive");
+    public static final ErrorCode ORDER_ITEM_PRICE_INVALID = new ErrorCode("ORDER_ITEM_PRICE_INVALID", "Item unit price must not be negative");
+    public static final ErrorCode ORDER_STATUS_CONFLICT = new ErrorCode("ORDER_STATUS_CONFLICT", "Order is no longer in CREATED status");
 }

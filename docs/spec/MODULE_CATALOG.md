@@ -2,6 +2,8 @@
 
 > 对应 `ARCHITECTURE.md` 的依赖方向约束。数据来源：本工程磁盘上的 15 个 POM 与 `src/main` 实际类，核对日期 2026-11-26。
 > 本文是架构设计文档的第一部分；时序、事件/outbox、可观测性等章节后续补充。
+>
+> 注：本表是 2026-11-26 的初始基线快照（15 个 POM）。`auth` / `audit` / `config` / `authorization` / `order` 等后续模块的最新清单见 `VISION.md` 与 `README.md`，本表不随每个域同步。
 
 ## 1. 模块总览
 
