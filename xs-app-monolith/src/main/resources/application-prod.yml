@@ -1,0 +1,7 @@
+# Production security posture (ADR 0009).
+# Tenant identity comes from a verified JWT claim, not from a client header.
+# RLS is enabled on real PostgreSQL; see application-pg.yml for datasource wiring.
+xs:
+  tenant:
+    rls-enabled: true
+    allow-header: false
