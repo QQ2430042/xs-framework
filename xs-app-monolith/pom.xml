@@ -27,6 +27,14 @@
     </dependency>
     <dependency>
       <groupId>com.xsframework</groupId>
+      <artifactId>xs-module-audit</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.xsframework</groupId>
+      <artifactId>xs-module-config</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.xsframework</groupId>
       <artifactId>xs-adapter-user-http</artifactId>
     </dependency>
     <dependency>

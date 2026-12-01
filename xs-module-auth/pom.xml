@@ -19,6 +19,10 @@
     </dependency>
     <dependency>
       <groupId>com.xsframework</groupId>
+      <artifactId>xs-api-audit</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.xsframework</groupId>
       <artifactId>xs-api-auth</artifactId>
     </dependency>
     <dependency>

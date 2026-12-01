@@ -19,11 +19,11 @@
 ## 模块一览
 
 - `xs-common-core` — 零框架内核：统一响应、错误码、租户上下文、ID 生成
-- `xs-api-user` / `xs-api-tenant` — 领域端口与 DTO（纯 Java，无框架注解）
+- `xs-api-user` / `xs-api-tenant` / `xs-api-auth` / `xs-api-audit` / `xs-api-config` — 领域端口与 DTO（纯 Java，无框架注解）
 - `xs-starter-web` / `xs-starter-data` — Web / 数据横切（`BaseEntity` 租户私有、`GlobalEntity` 控制面全局）
-- `xs-module-user` / `xs-module-tenant` — 领域垂直切片：Entity / Repository / Service / Controller + Flyway
+- `xs-module-user` / `xs-module-tenant` / `xs-module-auth` / `xs-module-audit` / `xs-module-config` — 领域垂直切片：Entity / Repository / Service / Controller + Flyway
 - `xs-adapter-user-http` — HTTP 声明式远程适配器（`@HttpExchange` + `RestClient`），租户头透传
-- `xs-app-monolith`（18080）、`xs-app-user`（18081）、`xs-app-tenant`（18082） — 三种装配
+- `xs-app-monolith`（18080）、`xs-app-user`（18081）、`xs-app-tenant`（18082）、`xs-app-auth`（18083）、`xs-app-audit`（18084）、`xs-app-config`（18085） — 六种装配
 - `xs-tests/xs-arch-tests` / `xs-tests/xs-integration-tests` — ArchUnit 边界门禁 + HTTP 全链路测试
 
 完整职责表：`docs/spec/MODULE_CATALOG.md`。
@@ -69,8 +69,9 @@ bash scripts/deploy/start.sh user -- \
 ## 已知边界
 
 - PG RLS 六路径（W04）、Docker 冒烟（W05）、OWASP 扫描（W03）需要 Docker + PG19 环境，当前未实测。
-- 认证授权尚未落地；开发态 `X-Tenant-Id` 头仅用于本地验证，生产 profile 不可直接用于登录态。
-- V1–V4 迁移脚本在基线阶段被直接修改过；上线后任何变更必须走新增迁移。
+- auth 域已完成登录/刷新/登出/密钥轮转（ADR 0007），audit/config 已完成（ADR 0008）；但**JWT 验签过滤器尚未落地**，签发的 token 还未用于建立 `TenantContext`，生产 profile 仍需 JWT 过滤器才能启用。
+- `authorization`（授权/权限点）尚未开始。
+- V1–V6 迁移脚本在基线阶段被直接修改过；上线后任何变更必须走新增迁移。
 
 ## License
 

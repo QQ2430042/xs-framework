@@ -7,6 +7,39 @@ servers:
 - url: http://127.0.0.1:18080
   description: Generated server url
 paths:
+  /api/v1/config-items/{configItemId}:
+    put:
+      tags:
+      - Config
+      summary: Update a config item
+      description: Creates or updates the configuration item identified by the key
+        in the body.
+      operationId: updateConfigItem
+      parameters:
+      - name: configItemId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertConfigRequest"
+        required: true
+      responses:
+        "200":
+          description: Updated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseConfigView"
+        "400":
+          description: Missing tenant context or invalid payload
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseConfigView"
   /api/v1/users:
     post:
       tags:
@@ -115,6 +148,51 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ApiResponseTenantView"
+  /api/v1/config-items:
+    get:
+      tags:
+      - Config
+      summary: List active config items
+      description: Lists all active configuration items in the current tenant.
+      operationId: listConfigItems
+      responses:
+        "200":
+          description: Listed
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListConfigView"
+        "400":
+          description: Missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListConfigView"
+    post:
+      tags:
+      - Config
+      summary: Create a config item
+      description: Creates a new tenant-scoped configuration item.
+      operationId: createConfigItem
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpsertConfigRequest"
+        required: true
+      responses:
+        "200":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseConfigView"
+        "400":
+          description: Key conflict or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseConfigView"
   /api/v1/auth/refresh:
     post:
       tags:
@@ -253,6 +331,75 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ApiResponseCredentialView"
+  /api/v1/audit-events:
+    get:
+      tags:
+      - Audit
+      summary: Query audit events
+      description: "Cross-tenant query with optional tenant, action and time-range\
+        \ filters."
+      operationId: queryAuditEvents
+      parameters:
+      - name: tenantId
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: actionCode
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      - name: to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date-time
+      responses:
+        "200":
+          description: Matched events
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListAuditEventView"
+        "400":
+          description: Invalid query parameters
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListAuditEventView"
+    post:
+      tags:
+      - Audit
+      summary: Append an audit event
+      description: Appends one immutable audit event to the control-plane log.
+      operationId: recordAuditEvent
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecordAuditRequest"
+        required: true
+      responses:
+        "200":
+          description: Recorded
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseAuditEventView"
+        "400":
+          description: Missing tenant context or invalid payload
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseAuditEventView"
   /api/v1/tenants/{tenantId}/status:
     patch:
       tags:
@@ -304,6 +451,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ApiResponseTenantView"
+  /api/v1/config-items/{configItemId}/disable:
+    patch:
+      tags:
+      - Config
+      summary: Disable a config item
+      description: Marks a configuration item as DISABLED so it is excluded from resolution.
+      operationId: disableConfigItem
+      parameters:
+      - name: configItemId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Disabled
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseVoid"
+        "400":
+          description: Not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseVoid"
   /api/v1/users/{userId}:
     get:
       tags:
@@ -394,8 +567,101 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ApiResponseTenantView"
+  /api/v1/config-items/resolve:
+    get:
+      tags:
+      - Config
+      summary: Resolve a config value by key
+      description: "Returns the active configuration for the given key in the current\
+        \ tenant, or null."
+      operationId: getConfigItem
+      parameters:
+      - name: configKey
+        in: query
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Resolved
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseConfigView"
+        "400":
+          description: Missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseConfigView"
+  /api/v1/audit-events/{auditEventId}:
+    get:
+      tags:
+      - Audit
+      summary: Get an audit event by id
+      description: Returns a single audit event by its identifier.
+      operationId: getAuditEventById
+      parameters:
+      - name: auditEventId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseAuditEventView"
+        "400":
+          description: Not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseAuditEventView"
 components:
   schemas:
+    UpsertConfigRequest:
+      type: object
+      properties:
+        configKey:
+          type: string
+          minLength: 1
+        configValue:
+          type: string
+        configType:
+          type: string
+      required:
+      - configKey
+    ApiResponseConfigView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/ConfigView"
+        traceId:
+          type: string
+    ConfigView:
+      type: object
+      properties:
+        configItemId:
+          type: string
+        configItemCode:
+          type: string
+        tenantId:
+          type: string
+        configKey:
+          type: string
+        configValue:
+          type: string
+        configType:
+          type: string
+        configStatus:
+          type: string
     CreateUserRequest:
       type: object
       properties:
@@ -612,6 +878,75 @@ components:
           type: string
         credentialStatus:
           type: string
+    RecordAuditRequest:
+      type: object
+      properties:
+        tenantId:
+          type: string
+          minLength: 1
+        actorId:
+          type: string
+        actorCode:
+          type: string
+        actorType:
+          type: string
+        actionCode:
+          type: string
+          minLength: 1
+        targetType:
+          type: string
+        targetId:
+          type: string
+        outcomeCode:
+          type: string
+        detailJson:
+          type: string
+        sourceIp:
+          type: string
+      required:
+      - actionCode
+      - tenantId
+    ApiResponseAuditEventView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/AuditEventView"
+        traceId:
+          type: string
+    AuditEventView:
+      type: object
+      properties:
+        auditEventId:
+          type: string
+        auditEventCode:
+          type: string
+        tenantId:
+          type: string
+        actorId:
+          type: string
+        actorCode:
+          type: string
+        actorType:
+          type: string
+        actionCode:
+          type: string
+        targetType:
+          type: string
+        targetId:
+          type: string
+        outcomeCode:
+          type: string
+        detailJson:
+          type: string
+        sourceIp:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
     ChangeStatusRequest:
       type: object
       properties:
@@ -633,5 +968,31 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TenantView"
+        traceId:
+          type: string
+    ApiResponseListConfigView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ConfigView"
+        traceId:
+          type: string
+    ApiResponseListAuditEventView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AuditEventView"
         traceId:
           type: string

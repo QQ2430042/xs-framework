@@ -1,5 +1,7 @@
 package com.xsframework.module.auth;
 
+import com.xsframework.api.audit.AuditPort;
+import com.xsframework.api.audit.RecordAuditCommand;
 import com.xsframework.api.auth.AuthPort;
 import com.xsframework.api.auth.CreateCredentialCommand;
 import com.xsframework.api.auth.CredentialView;
@@ -16,6 +18,7 @@ import com.xsframework.common.TenantContext;
 import com.xsframework.module.auth.crypto.JwtSigner;
 import com.xsframework.module.auth.crypto.PasswordHasher;
 import com.xsframework.module.auth.crypto.SigningKeyProvider;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +46,7 @@ public class AuthService implements AuthPort {
     private final SigningKeyProvider signingKeyProvider;
     private final JwtSigner jwtSigner;
     private final TokenRevocationService tokenRevocationService;
+    private final ObjectProvider<AuditPort> auditPort;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Value("${xs.auth.access-token-ttl-seconds:900}")
@@ -57,7 +61,8 @@ public class AuthService implements AuthPort {
                        PasswordHasher passwordHasher,
                        SigningKeyProvider signingKeyProvider,
                        JwtSigner jwtSigner,
-                       TokenRevocationService tokenRevocationService) {
+                       TokenRevocationService tokenRevocationService,
+                       ObjectProvider<AuditPort> auditPort) {
         this.credentialRepository = credentialRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.authKeyRepository = authKeyRepository;
@@ -65,6 +70,7 @@ public class AuthService implements AuthPort {
         this.signingKeyProvider = signingKeyProvider;
         this.jwtSigner = jwtSigner;
         this.tokenRevocationService = tokenRevocationService;
+        this.auditPort = auditPort;
     }
 
     @Override
@@ -78,7 +84,9 @@ public class AuthService implements AuthPort {
         if (!passwordHasher.matches(command.password(), credential.getPasswordHash())) {
             throw new BusinessException(ErrorCode.INVALID_CREDENTIALS);
         }
-        return issueTokenPair(credential, Ids.uuid());
+        TokenView tokens = issueTokenPair(credential, Ids.uuid());
+        recordAudit("AUTH_LOGIN", credential.getUserId(), credential.getCredentialUsername(), "SUCCESS");
+        return tokens;
     }
 
     @Override
@@ -120,6 +128,7 @@ public class AuthService implements AuthPort {
             token.revoke(null);
             refreshTokenRepository.saveAndFlush(token);
         }
+        recordAudit("AUTH_LOGOUT", token.getUserId(), null, "SUCCESS");
     }
 
     @Override
@@ -227,5 +236,19 @@ public class AuthService implements AuthPort {
                 entity.getAuthCredentialCode(),
                 entity.getCredentialUsername(),
                 entity.getCredentialStatus());
+    }
+
+    private void recordAudit(String actionCode, String targetId, String actorCode, String outcome) {
+        AuditPort port = auditPort.getIfAvailable();
+        if (port == null) {
+            return;
+        }
+        try {
+            port.record(new RecordAuditCommand(
+                    TenantContext.get(), null, actorCode, "SYSTEM", actionCode,
+                    "AUTH", targetId, outcome, null, null));
+        } catch (RuntimeException ignored) {
+            // Audit is best-effort; never fail the business operation.
+        }
     }
 }

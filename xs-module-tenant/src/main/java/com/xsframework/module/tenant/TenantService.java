@@ -1,5 +1,7 @@
 package com.xsframework.module.tenant;
 
+import com.xsframework.api.audit.AuditPort;
+import com.xsframework.api.audit.RecordAuditCommand;
 import com.xsframework.api.tenant.CreateTenantCommand;
 import com.xsframework.api.tenant.TenantPort;
 import com.xsframework.api.tenant.TenantStatus;
@@ -7,6 +9,8 @@ import com.xsframework.api.tenant.TenantView;
 import com.xsframework.common.BusinessException;
 import com.xsframework.common.ErrorCode;
 import com.xsframework.common.Ids;
+import com.xsframework.common.TenantContext;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,9 +20,11 @@ import java.util.List;
 public class TenantService implements TenantPort {
 
     private final TenantRepository repository;
+    private final ObjectProvider<AuditPort> auditPort;
 
-    public TenantService(TenantRepository repository) {
+    public TenantService(TenantRepository repository, ObjectProvider<AuditPort> auditPort) {
         this.repository = repository;
+        this.auditPort = auditPort;
     }
 
     @Override
@@ -30,7 +36,9 @@ public class TenantService implements TenantPort {
         }
         TenantEntity entity = TenantEntity.create(tenantCode, command.tenantName(), command.description());
         TenantEntity saved = repository.saveAndFlush(entity);
-        return toView(saved);
+        TenantView view = toView(saved);
+        recordAudit("TENANT_CREATED", saved.getId(), tenantCode, "SUCCESS");
+        return view;
     }
 
     @Override
@@ -53,7 +61,23 @@ public class TenantService implements TenantPort {
         TenantEntity entity = repository.findById(tenantId)
                 .orElseThrow(() -> new BusinessException(ErrorCode.NOT_FOUND, "Tenant not found"));
         entity.changeStatus(status);
-        return toView(repository.saveAndFlush(entity));
+        TenantView view = toView(repository.saveAndFlush(entity));
+        recordAudit("TENANT_STATUS_CHANGED", tenantId, entity.getTenantCode(), "SUCCESS");
+        return view;
+    }
+
+    private void recordAudit(String actionCode, String targetId, String actorCode, String outcome) {
+        AuditPort port = auditPort.getIfAvailable();
+        if (port == null) {
+            return;
+        }
+        try {
+            port.record(new RecordAuditCommand(
+                    TenantContext.get(), null, actorCode, "SYSTEM", actionCode,
+                    "TENANT", targetId, outcome, null, null));
+        } catch (RuntimeException ignored) {
+            // Audit is best-effort; never fail the business operation.
+        }
     }
 
     private TenantView toView(TenantEntity entity) {
