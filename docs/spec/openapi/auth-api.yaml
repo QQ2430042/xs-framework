@@ -1,0 +1,197 @@
+openapi: 3.1.0
+info:
+  title: Auth API
+  description: Contract for authentication, refresh-token lifecycle and signing keys.
+  version: 1.0.0
+paths:
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      operationId: login
+      summary: Authenticate and issue tokens
+      description: Verifies credentials and issues an access token plus a refresh token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          description: Invalid credentials or missing tenant context
+        '401':
+          description: Unauthenticated
+  /api/v1/auth/refresh:
+    post:
+      tags: [Auth]
+      operationId: refreshToken
+      summary: Rotate a refresh token
+      description: Rotates a valid refresh token and issues a new token pair.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: Rotated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          description: Invalid, expired or revoked token
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      operationId: logout
+      summary: Revoke a refresh token
+      description: Revokes the presented refresh token.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RevokeRequest'
+      responses:
+        '200':
+          description: Revoked
+        '400':
+          description: Invalid token
+  /api/v1/auth/credentials:
+    post:
+      tags: [Auth]
+      operationId: createCredential
+      summary: Create a login credential
+      description: Creates one credential for a user in the current tenant (bootstrap/admin).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCredentialRequest'
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CredentialResponse'
+        '400':
+          description: Conflict or missing tenant context
+  /api/v1/auth/keys:
+    post:
+      tags: [Auth]
+      operationId: registerSigningKey
+      summary: Register and rotate to a signing key
+      description: Registers a configured kid as the ACTIVE key, rotating the previous ACTIVE key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterKeyRequest'
+      responses:
+        '200':
+          description: Registered
+        '400':
+          description: Unknown kid or conflict
+components:
+  schemas:
+    LoginRequest:
+      type: object
+      required: [credentialUsername, password]
+      properties:
+        credentialUsername:
+          type: string
+          maxLength: 64
+        password:
+          type: string
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+    RevokeRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken:
+          type: string
+    CreateCredentialRequest:
+      type: object
+      required: [userId, credentialUsername, password]
+      properties:
+        userId:
+          type: string
+          format: uuid
+        credentialUsername:
+          type: string
+          maxLength: 64
+        password:
+          type: string
+    RegisterKeyRequest:
+      type: object
+      required: [signingKeyKid]
+      properties:
+        signingKeyKid:
+          type: string
+        signingAlgorithm:
+          type: string
+    TokenView:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        tokenType:
+          type: string
+        expiresIn:
+          type: integer
+          format: int64
+        signingKeyKid:
+          type: string
+    CredentialView:
+      type: object
+      properties:
+        authCredentialId:
+          type: string
+          format: uuid
+        tenantId:
+          type: string
+        userId:
+          type: string
+          format: uuid
+        authCredentialCode:
+          type: string
+        credentialUsername:
+          type: string
+        credentialStatus:
+          type: string
+    TokenResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/TokenView'
+    CredentialResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/CredentialView'

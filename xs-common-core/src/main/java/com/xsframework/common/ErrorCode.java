@@ -6,4 +6,11 @@ public record ErrorCode(String code, String message) {
     public static final ErrorCode VALIDATION_ERROR = new ErrorCode("VALIDATION_ERROR", "Validation failed");
     public static final ErrorCode INTERNAL_ERROR = new ErrorCode("INTERNAL_ERROR", "Internal server error");
     public static final ErrorCode TENANT_CODE_EXISTS = new ErrorCode("TENANT_CODE_EXISTS", "Tenant code already exists");
+    public static final ErrorCode INVALID_CREDENTIALS = new ErrorCode("INVALID_CREDENTIALS", "Invalid credentials");
+    public static final ErrorCode TOKEN_REVOKED = new ErrorCode("TOKEN_REVOKED", "Refresh token is revoked");
+    public static final ErrorCode TOKEN_EXPIRED = new ErrorCode("TOKEN_EXPIRED", "Token is expired");
+    public static final ErrorCode INVALID_TOKEN = new ErrorCode("INVALID_TOKEN", "Token is invalid");
+    public static final ErrorCode SIGNING_KEY_UNAVAILABLE = new ErrorCode("SIGNING_KEY_UNAVAILABLE", "Signing key is unavailable");
+    public static final ErrorCode SIGNING_KEY_NOT_FOUND = new ErrorCode("SIGNING_KEY_NOT_FOUND", "No active signing key");
+    public static final ErrorCode CREDENTIAL_CONFLICT = new ErrorCode("CREDENTIAL_CONFLICT", "Credential already exists");
 }

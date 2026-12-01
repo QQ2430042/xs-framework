@@ -29,3 +29,8 @@ xs:
   tenant:
     rls-enabled: false
     allow-header: true
+  auth:
+    access-token-ttl-seconds: 900
+    refresh-token-ttl-days: 7
+    signing-keys: ${XS_AUTH_KEYS:}
+    bootstrap-kid: ${XS_AUTH_BOOTSTRAP_KID:}

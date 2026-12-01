@@ -38,7 +38,17 @@
       </dependency>
       <dependency>
         <groupId>com.xsframework</groupId>
+        <artifactId>xs-api-auth</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xsframework</groupId>
         <artifactId>xs-module-tenant</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xsframework</groupId>
+        <artifactId>xs-module-auth</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>
@@ -74,6 +84,11 @@
       <dependency>
         <groupId>com.xsframework</groupId>
         <artifactId>xs-app-user</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xsframework</groupId>
+        <artifactId>xs-app-auth</artifactId>
         <version>${project.version}</version>
       </dependency>
       <dependency>

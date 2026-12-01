@@ -23,6 +23,10 @@
     </dependency>
     <dependency>
       <groupId>com.xsframework</groupId>
+      <artifactId>xs-module-auth</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.xsframework</groupId>
       <artifactId>xs-adapter-user-http</artifactId>
     </dependency>
     <dependency>

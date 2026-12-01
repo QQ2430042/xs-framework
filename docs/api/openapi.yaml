@@ -115,6 +115,144 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ApiResponseTenantView"
+  /api/v1/auth/refresh:
+    post:
+      tags:
+      - Auth
+      summary: Rotate a refresh token
+      description: Rotates a valid refresh token and issues a new token pair.
+      operationId: refreshToken
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RefreshRequest"
+        required: true
+      responses:
+        "200":
+          description: Rotated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseTokenView"
+        "400":
+          description: "Invalid, expired or revoked token"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseTokenView"
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - Auth
+      summary: Revoke a refresh token
+      description: Revokes the presented refresh token.
+      operationId: logout
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RevokeRequest"
+        required: true
+      responses:
+        "200":
+          description: Revoked
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseVoid"
+        "400":
+          description: Invalid token
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseVoid"
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Auth
+      summary: Authenticate and issue tokens
+      description: Verifies credentials and issues an access token plus a refresh
+        token.
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseTokenView"
+        "400":
+          description: Invalid credentials or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseTokenView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseTokenView"
+  /api/v1/auth/keys:
+    post:
+      tags:
+      - Auth
+      summary: Register and rotate to a signing key
+      description: "Registers a configured kid as the ACTIVE key, rotating the previous\
+        \ ACTIVE key."
+      operationId: registerSigningKey
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterKeyRequest"
+        required: true
+      responses:
+        "200":
+          description: Registered
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseSigningKeyView"
+        "400":
+          description: Unknown kid or conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseSigningKeyView"
+  /api/v1/auth/credentials:
+    post:
+      tags:
+      - Auth
+      summary: Create a login credential
+      description: Creates one credential for a user in the current tenant (bootstrap/admin).
+      operationId: createCredential
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCredentialRequest"
+        required: true
+      responses:
+        "200":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCredentialView"
+        "400":
+          description: Conflict or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCredentialView"
   /api/v1/tenants/{tenantId}/status:
     patch:
       tags:
@@ -329,6 +467,151 @@ components:
           enum:
           - ACTIVE
           - SUSPENDED
+    RefreshRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+      required:
+      - refreshToken
+    ApiResponseTokenView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/TokenView"
+        traceId:
+          type: string
+    TokenView:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        tokenType:
+          type: string
+        expiresIn:
+          type: integer
+          format: int64
+        signingKeyKid:
+          type: string
+    RevokeRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          minLength: 1
+      required:
+      - refreshToken
+    ApiResponseVoid:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data: {}
+        traceId:
+          type: string
+    LoginRequest:
+      type: object
+      properties:
+        credentialUsername:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - credentialUsername
+      - password
+    RegisterKeyRequest:
+      type: object
+      properties:
+        signingKeyKid:
+          type: string
+          minLength: 1
+        signingAlgorithm:
+          type: string
+      required:
+      - signingKeyKid
+    ApiResponseSigningKeyView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/SigningKeyView"
+        traceId:
+          type: string
+    SigningKeyView:
+      type: object
+      properties:
+        authKeyId:
+          type: string
+        authKeyCode:
+          type: string
+        signingKeyKid:
+          type: string
+        signingAlgorithm:
+          type: string
+        keyStatus:
+          type: string
+        activatedAt:
+          type: string
+          format: date-time
+        retiredAt:
+          type: string
+          format: date-time
+    CreateCredentialRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+          minLength: 1
+        credentialUsername:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - credentialUsername
+      - password
+      - userId
+    ApiResponseCredentialView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/CredentialView"
+        traceId:
+          type: string
+    CredentialView:
+      type: object
+      properties:
+        authCredentialId:
+          type: string
+        tenantId:
+          type: string
+        userId:
+          type: string
+        authCredentialCode:
+          type: string
+        credentialUsername:
+          type: string
+        credentialStatus:
+          type: string
     ChangeStatusRequest:
       type: object
       properties:
