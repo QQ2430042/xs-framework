@@ -1,0 +1,21 @@
+# Production security posture for the standalone auth service (ADR 0016, FP1).
+# The auth assembly component-scans the whole auth module, so JwtSigner,
+# SigningKeyProvider, JwtTenantFilter and ServiceTokenIssuer are all registered
+# automatically once header trust is disabled.
+#
+# Every auth endpoint is an identity-bootstrap endpoint (login / refresh / logout /
+# credentials / keys) and stays header-trusted — at login time no JWT exists yet
+# (ADR 0009). JwtTenantFilter still guards any non-bootstrap path in prod.
+#
+# rls-enabled is deliberately NOT set here: on real PostgreSQL the datasource and the
+# RLS wrapper come from application-pg.yml, which must be activated together with this
+# profile. Enabling it here would wrap the H2 datasource in TenantRlsDataSource and fail
+# on select set_config(...) during a prod-profile smoke run.
+xs:
+  tenant:
+    allow-header: false
+  auth:
+    signing-keys: ${XS_AUTH_KEYS:}
+    bootstrap-kid: ${XS_AUTH_BOOTSTRAP_KID:}
+    service-subject: ${XS_AUTH_SERVICE_SUBJECT:svc:auth}
+    service-token-ttl-seconds: ${XS_AUTH_SERVICE_TOKEN_TTL_SECONDS:60}
