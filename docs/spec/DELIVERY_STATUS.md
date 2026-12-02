@@ -1,7 +1,7 @@
 # 交付与 Git 同步状态（Delivery Status）
 
 - 最后核对：2026-12-02
-- 结论：**全部开发成果已推送到 `origin/main`。** 远程 `main` 与本地 `main` 保持同步（当前 sha 一律以 `git rev-parse main` 为准）；8 个功能域 commit、历史连接 merge `f6c20c5`、远程基线 `410f353` 的完整历史，以及主线 #17 的 4 个功能点提交（FP1–FP4，见 2.1 节）均在线。
+- 结论：主线 #17 及以前的全部成果**已推送到 `origin/main`**（8 个功能域 commit、历史连接 merge `f6c20c5`、远程基线 `410f353` 的完整历史、#17 的 FP1–FP4 均在线）。主线 **#18（ADR 0016，FP1–FP6，见 2.2 节）已按功能点本地提交，待统一推送**——上一轮按安全建议清理了 PAT，当前沙箱无可用凭据；待用户提供新的最小权限 token 后一次性推送并复核远程 refs。远程/本地 sha 一律以 `git rev-parse main` 为准。
 - 本文是「交付状态 / 历史如何接通 / 推送通道注意事项」的单一事实来源。功能能力本身见 `VISION.md` 与各 ADR。
 
 ## 1. 仓库与同步事实
@@ -49,6 +49,21 @@
 
 上述 sha 在推送后均未改写；FP4 之后如有新提交，当前 HEAD 一律以 `git rev-parse main` 为准（避免文档自指过期）。
 
+### 2.2 主线 #18：九装配生产化 + UI 登录（ADR 0016，本地提交待推送）
+
+用户在本轮确认「全部 6 个装配一次到位 + UI 登录纳入本阶段」，并选择「继续做、统一推送」：因 PAT 已清理，FP1–FP6 每完成一个即本地 commit，暂不推送，待新 token 到位后一次性推送并复核。
+
+| 功能点 | Commit | 内容 | 验证 |
+|---|---|---|---|
+| FP1 | `d791d25` | auth 服务 prod profile（签发源 + bootstrap 白名单） | `AUTH_PROD_SMOKE_OK`：bootstrap login 签发 JWT、kid/tid 正确、非 bootstrap 路径 401 |
+| FP2 | `654ec1f` | authz 生产化（三件套 + local RBAC） | 五服务 prod 冒烟含 authz：无 token 401 / 合法 JWT 200 |
+| FP3 | `ceaaee7` | user 生产化（claims 模式 + ServiceTokenIssuer） | `USER_CLAIMS_SMOKE_OK`：403 → 授权后旧 token 仍 403 → 重新登录 200 |
+| FP4 | `b1cd6a6` | tenant/audit/config 轻量生产化 + G03 基线 | 五服务 prod 冒烟全绿 |
+| FP5 | `598d641` | console UI 内置登录页 + localStorage 持久化 | UI 测试 4/4（含登录面板断言）+ `PROD_SMOKE_OK` |
+| FP6 | 本文所在提交（sha 以 `git rev-parse main` 为准） | ADR 0016、GWT 规格、README / VISION / DEPLOYMENT / 本文写回、完整门禁 8/8 | `bash scripts/ci/verify.sh` 全绿 |
+
+全量测试 74 tests（70 integration + 4 ArchUnit）0 失败；G05/G06/G07 契约门禁不变（#18 未改 Controller / OpenAPI 路径）。推送前远程 `main` 仍为 `550d526`（#17 FP4）。
+
 ## 3. 历史是如何接通的
 
 - 本地原为 `git init` 从 `codeload.github.com/.../main` 快照重建的**孤立根提交** `e57bd0d`，与远程 `410f353` **无共同祖先**；这不是「落后 N 个提交」，而是两棵独立历史树。
@@ -71,7 +86,7 @@
 
 - 远程 refs：早期两次推送复核到 `989fb3f…`；#17 的 FP1/FP2/FP3/FP4 每次推送均再次以带认证 `info/refs` 复核 `refs/heads/main` 与本地 HEAD 一致。当前值一律以 `git rev-parse main` 为准。
 - 工作树：`git diff --quiet` 确认推送前后内容零变化。
-- 本地 CI：`bash scripts/ci/verify.sh` **8/8 全绿**（73 tests 0 失败、G06 `8 specs / 28 paths / 36 operations`、G07 零漂移、W02 clean）；#17 未改任何 Controller / OpenAPI 路径，契约门禁结果不变。
+- 本地 CI：`bash scripts/ci/verify.sh` **8/8 全绿**（74 tests 0 失败、G06 `8 specs / 28 paths / 36 operations`、G07 零漂移、W02 clean）；#17/#18 未改任何 Controller / OpenAPI 路径，契约门禁结果不变。
 - 网页可核对：19 个新模块目录、ADR 0007–0015、`docs/spec/DELIVERY_STATUS.md` 均已出现。
 - 真实双进程 prod 冒烟：`ORDER_PROD_SMOKE_OK`（console + order 两个 boot jar，401 / 403 / 快照语义 / 200 / 远程审计 / outbox relay M2M 令牌 / traceId 全链路）。
 
@@ -87,3 +102,4 @@
 - 2026-12-02 早间：本文初版记录「全部未推送，8 个功能 commit 仅在本地 `master`」，并列出阻塞原因与推送前的历史处理方案。
 - 2026-12-02 中午：取得有效 PAT，接通孤立历史、分支改名 `main`、推送成功；本文改为「已推送」。后续以 `git log --oneline` 与 `git status -sb` 为准核对同步状态。
 - 2026-12-02 下午：主线 #17 采用「每完成一个功能点即推送」纪律，FP1/FP2/FP3 分别以 `f077fb0` / `dc1caaf` / `ef5dc77` 推送并逐次复核远程 refs；FP4 文档与门禁写回后再次推送（见 2.1 节）。
+- 2026-12-02 晚：主线 #18 因 PAT 已清理、沙箱无可用凭据，改按「继续做、统一推送」执行：FP1–FP6 本地提交（见 2.2 节），待用户提供新 token 后一次性推送并复核。

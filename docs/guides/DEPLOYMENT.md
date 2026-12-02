@@ -121,7 +121,7 @@ export XS_AUTH_BOOTSTRAP_KID='prod-kid'
 
 UI 新增 Bearer Token 输入框，填入后 API 自动附带 `Authorization` header。401（`JwtTenantFilter`）与 403（`AuthorizationInterceptor`）手写 JSON 均带 `traceId`，与 `ApiResponse` 对齐。真实 boot jar 端到端冒烟已验证：权限点 seeding（`inserted=7`）→ 静态页 200 且带 `X-Trace-Id` → 无 token 401 带 traceId → 登录取 JWT → 无权限 403 带 traceId → 经 JWT 保护的 authz 端点完成 role/permission/user 绑定 → 200 带 traceId。规格见 `docs/spec/authz/production-profile.spec.md`，设计见 `docs/adr/0014-control-plane-production-hardening.md`。
 
-除 `monolith` / `xs-app-console` / `xs-app-order` 外，其余独立装配（`authz` / `user` / `tenant` / `audit` / `config` / `auth`）当前仍是 dev header 模式；迁移到 JWT 与权限点 seeding 属于后续工作。详见 `docs/adr/0009-jwt-verification-filter.md`、`docs/adr/0010-authorization-rbac.md`、`docs/adr/0014-control-plane-production-hardening.md` 与 `docs/adr/0015-business-service-jwt-and-m2m-identity.md`。
+九种装配现均提供生产 JWT profile；其余六个独立装配（`authz` / `user` / `tenant` / `audit` / `config` / `auth`）的生产化见 5.1.2 节与 ADR 0016。详见 `docs/adr/0009-jwt-verification-filter.md`、`docs/adr/0010-authorization-rbac.md`、`docs/adr/0014-control-plane-production-hardening.md`、`docs/adr/0015-business-service-jwt-and-m2m-identity.md` 与 `docs/adr/0016-standalone-services-production-identity.md`。
 
 ### 5.1.1 业务服务生产 profile（`xs-app-order`，ADR 0015）
 
@@ -142,6 +142,35 @@ XS_CONSOLE_URL=http://127.0.0.1:18088 \
 ```
 
 生产模式下两个远程适配器会为 order → console 的审计写入自动附加短 TTL、空 `perms`、`sub=svc:order` 的 M2M 服务令牌，用于通过 console 的 `JwtTenantFilter`；dev header 模式不注入任何 `Authorization` 头。真实双进程 boot jar 冒烟（`ORDER_PROD_SMOKE_OK`）已验证：无 token 401 带 traceId → 无权限 403 带 traceId → 授权后同一 token 仍 403 → 重新登录取新快照 → 200 带 traceId → 远程 `ORDER_CREATED` 审计与 `OUTBOX_RELAY` 异步事件均经 M2M 令牌落到 console。规格见 `docs/spec/authz/business-service-jwt.spec.md`，设计见 `docs/adr/0015-business-service-jwt-and-m2m-identity.md`。
+
+### 5.1.2 其余独立装配生产 profile（`auth` / `authz` / `user` / `tenant` / `audit` / `config`，ADR 0016）
+
+九个装配现均可 `--spring.profiles.active=prod` 启动，均设 `allow-header=false` 与 `xs.auth.signing-keys=${XS_AUTH_KEYS:}`，均**不**设 `rls-enabled`（PG 上用 `prod,pg` 同时激活）。按数据归属分三类：
+
+| 装配 | 端口 | 鉴权策略 | 装配要点 |
+|---|---|---|---|
+| `auth` | 18083 | 签发源；bootstrap 端点信任 header | 整包扫描 auth module，prod 自动激活验签链；login/refresh/keys 等无需 token |
+| `authz` | 18086 | `local` 实时判定（持有 RBAC 表） | 仅显式装配三件套；`AuthorizationInterceptor` 由 module.authz 扫描、走默认 local |
+| `user` | 18081 | `claims` 快照判定（无 authz 库） | 最小安全装配 + ServiceTokenIssuer；`user:create` 读 JWT `perms` |
+| `tenant` / `audit` / `config` | 18082 / 18084 / 18085 | 仅验签 + tenant 注入 | 无 `@RequirePermission`，不注册 RBAC 拦截器 |
+
+除 `auth` 外，五个装配各有一个 `*ProductionSecurityConfiguration`（`allow-header=false` 门控），只注册 `JwtSigner` / `SigningKeyProvider` / `JwtTenantFilter`，**绝不整包扫描** `com.xsframework.module.auth`（避免带入 auth 的 Repository / Controller）。dev header 模式下这些 bean 全部不注册，行为不变。
+
+console UI 新增内置登录页：填写用户名 / 密码 / 租户后 POST `/api/v1/auth/login`（bootstrap 端点，仅带 `X-Tenant-Id`），把 token 存入 `localStorage` 并自动回填 Bearer Token，刷新后恢复；可随时清除并恢复手动输入。控制面签发带 `perms` 快照的 JWT，因此 UI 可访问受权限保护的 API。
+
+启动示例（各装配共用同一套 `XS_AUTH_KEYS`）：
+
+```bash
+export XS_AUTH_KEYS='prod-kid=<base64-secret>'
+export XS_AUTH_BOOTSTRAP_KID='prod-kid'
+.tools/jdk25/bin/java -jar xs-app-auth/target/xs-app-auth-*-boot.jar \
+  --spring.profiles.active=prod --server.port=18083
+.tools/jdk25/bin/java -jar xs-app-user/target/xs-app-user-*-boot.jar \
+  --spring.profiles.active=prod --server.port=18081
+# 其余装配同理；真实 PostgreSQL 上改用 prod,pg
+```
+
+真实 boot jar 冒烟已验证：`AUTH_PROD_SMOKE_OK`（bootstrap login 签发可验证 JWT、非 bootstrap 路径 401）、五服务「无 token 401 / 合法 JWT 200」、`USER_CLAIMS_SMOKE_OK`（console+user 双进程 claims 链：403 → 授权后旧 token 仍 403 → 重新登录 200）、UI 登录面板与 console `PROD_SMOKE_OK`。规格见 `docs/spec/authz/standalone-services-production.spec.md`，设计见 `docs/adr/0016-standalone-services-production-identity.md`。
 
 ### 5.2 链路关联（TraceId，ADR 0013）
 
