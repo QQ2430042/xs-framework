@@ -27,6 +27,7 @@
     <module>xs-starter-web</module>
     <module>xs-starter-data</module>
     <module>xs-starter-outbox</module>
+    <module>xs-starter-cache</module>
     <module>xs-module-user</module>
     <module>xs-module-tenant</module>
     <module>xs-module-auth</module>

@@ -29,6 +29,10 @@ xs:
   tenant:
     rls-enabled: false
     allow-header: true
+  cache:
+    # Tenant-aware Caffeine caching (ADR 0017). Off by default; when enabled every
+    # @Cacheable is keyed by tenantId so no entry can cross tenant boundaries.
+    enabled: ${XS_CACHE_ENABLED:false}
   auth:
     access-token-ttl-seconds: 900
     refresh-token-ttl-days: 7

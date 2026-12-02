@@ -163,6 +163,11 @@
       </dependency>
       <dependency>
         <groupId>com.xsframework</groupId>
+        <artifactId>xs-starter-cache</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xsframework</groupId>
         <artifactId>xs-adapter-audit-http</artifactId>
         <version>${project.version}</version>
       </dependency>
