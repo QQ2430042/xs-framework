@@ -1,6 +1,8 @@
 package com.xsframework.adapter.audit.http;
 
 import com.xsframework.api.audit.AuditPort;
+import com.xsframework.common.ServiceTokenSupplier;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -21,10 +23,13 @@ public class AuditHttpAdapterAutoConfiguration {
     @Bean
     @ConditionalOnMissingBean
     public RestClient auditRestClient(
-            @Value("${xs.adapters.audit.base-url:http://127.0.0.1:18088}") String baseUrl) {
+            @Value("${xs.adapters.audit.base-url:http://127.0.0.1:18088}") String baseUrl,
+            ObjectProvider<ServiceTokenSupplier> serviceTokenSupplier) {
+        // ADR 0015: in production the issuer adds a signed M2M Authorization header; in dev
+        // header mode there is no ServiceTokenSupplier bean, so getIfAvailable() is null.
         return RestClient.builder()
                 .baseUrl(baseUrl)
-                .requestInterceptor(new TenantHeaderInterceptor())
+                .requestInterceptor(new TenantHeaderInterceptor(serviceTokenSupplier.getIfAvailable()))
                 .build();
     }
 

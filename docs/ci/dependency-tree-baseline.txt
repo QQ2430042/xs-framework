@@ -46,7 +46,7 @@ com.xsframework:xs-adapter-audit-http:jar:0.1.0-SNAPSHOT
 ## xs-adapter-user-http
 com.xsframework:xs-adapter-user-http:jar:0.1.0-SNAPSHOT
 +- com.xsframework:xs-api-user:jar:0.1.0-SNAPSHOT:compile
-|  \- com.xsframework:xs-common-core:jar:0.1.0-SNAPSHOT:compile
++- com.xsframework:xs-common-core:jar:0.1.0-SNAPSHOT:compile
 \- org.springframework.boot:spring-boot-starter-webmvc:jar:4.2.0:compile
    +- org.springframework.boot:spring-boot-starter:jar:4.2.0:compile
    |  +- org.springframework.boot:spring-boot-starter-logging:jar:4.2.0:compile

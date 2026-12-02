@@ -1,6 +1,8 @@
 package com.xsframework.adapter.user.http;
 
 import com.xsframework.api.user.UserPort;
+import com.xsframework.common.ServiceTokenSupplier;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.AutoConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
@@ -20,10 +22,13 @@ public class UserHttpAdapterAutoConfiguration {
 
     @Bean
     @ConditionalOnMissingBean
-    public RestClient userRestClient(@Value("${xs.adapters.user.base-url:http://127.0.0.1:18081}") String baseUrl) {
+    public RestClient userRestClient(
+            @Value("${xs.adapters.user.base-url:http://127.0.0.1:18081}") String baseUrl,
+            ObjectProvider<ServiceTokenSupplier> serviceTokenSupplier) {
+        // ADR 0015: optional M2M service token in production; null in dev header mode.
         return RestClient.builder()
                 .baseUrl(baseUrl)
-                .requestInterceptor(new TenantHeaderInterceptor())
+                .requestInterceptor(new TenantHeaderInterceptor(serviceTokenSupplier.getIfAvailable()))
                 .build();
     }
 

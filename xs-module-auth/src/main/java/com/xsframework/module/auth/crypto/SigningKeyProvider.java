@@ -46,6 +46,15 @@ public class SigningKeyProvider {
         return keysByKid.containsKey(kid);
     }
 
+    /**
+     * ADR 0015: the first configured kid, used by the service-token issuer so a split
+     * service can sign an M2M token without an active DB-registered key row. Deterministic
+     * (sorted) so reloads pick the same kid.
+     */
+    public String firstKid() {
+        return keysByKid.keySet().stream().sorted().findFirst().orElse(null);
+    }
+
     public byte[] requireKey(String kid) {
         byte[] key = keysByKid.get(kid);
         if (key == null) {
