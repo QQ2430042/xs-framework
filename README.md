@@ -2,7 +2,7 @@
 
 基于 Spring Boot 4 / JDK 25 / JPA 的长期维护服务基座，采用 SDD（Spec-Driven Development）方式演进。同一套 `api-* / module-* / starter-* / app-*` 模块即可装配为**单体**，也可拆成**独立微服务**。
 
-> **交付状态（2026-12-02）**：主线 #17「业务面 JWT 生产化」（FP1–FP4，`f077fb0`…`550d526`）已全部推送至 `origin/main`；主线 #18「剩余独立装配生产化 + UI 登录」（ADR 0016，FP1–FP6，`d791d25`…）已按功能点本地提交，待按计划统一推送。当前 HEAD 一律以 `git rev-parse main` 为准。历史通过 merge commit 与远程基线 `410f353` 接通，未使用 force push、未丢失远程历史。清单、接通方式与推送通道说明见 `docs/spec/DELIVERY_STATUS.md`。
+> **交付状态（2026-12-03）**：主线 #17「业务面 JWT 生产化」（FP1–FP4，`f077fb0`…`550d526`）与主线 #18「九装配生产化 + UI 登录」（ADR 0016，FP1–FP6，`d791d25`…`81687fd`）均已全部推送至 `origin/main`，本地与远程一致（`git rev-list --count origin/main..HEAD = 0`）。当前 HEAD 一律以 `git rev-parse main` 为准。历史通过 merge commit 与远程基线 `410f353` 接通，未使用 force push、未丢失远程历史。清单、接通方式与推送通道说明见 `docs/spec/DELIVERY_STATUS.md`。
 
 ## 技术基线
 
