@@ -56,6 +56,21 @@ class ConsoleUiIntegrationTest {
     }
 
     @Test
+    void servesBuiltInLoginFormForProductionJwt() throws Exception {
+        // ADR 0016 FP5: the UI can obtain its own JWT from the bootstrap login endpoint
+        // instead of requiring a manually pasted token. ASCII-only markers only.
+        mockMvc.perform(get("/index.html"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("id=\"login-panel\"")))
+                .andExpect(content().string(containsString("id=\"login-user\"")))
+                .andExpect(content().string(containsString("id=\"login-pass\"")))
+                .andExpect(content().string(containsString("id=\"btn-login\"")))
+                .andExpect(content().string(containsString("/api/v1/auth/login")))
+                .andExpect(content().string(containsString("xs.console.accessToken")))
+                .andExpect(content().string(containsString("btn-logout")));
+    }
+
+    @Test
     void exposesRuntimeOpenApiWithOutboxContract() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())

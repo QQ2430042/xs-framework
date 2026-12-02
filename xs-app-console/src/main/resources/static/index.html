@@ -57,6 +57,13 @@
     background: var(--chip); color: var(--text); font-size: 11px;
   }
   .chip.ok { color: var(--ok); } .chip.warn { color: var(--warn); } .chip.err { color: var(--err); }
+  .loginbar {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: end;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px;
+  }
+  .loginbar .field { flex: 1; }
+  .loginbar .msg { align-self: center; font-size: 12px; min-width: 160px; }
   .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
   .card {
     background: var(--panel); border: 1px solid var(--line);
@@ -109,6 +116,24 @@
     </div>
     <button id="btn-refresh">刷新全部</button>
     <button class="ghost" id="btn-clear-trace">清空 TraceId</button>
+  </div>
+
+  <div class="loginbar" id="login-panel">
+    <div class="field">
+      <label for="login-user">登录用户名</label>
+      <input id="login-user" placeholder="credentialUsername" autocomplete="username">
+    </div>
+    <div class="field">
+      <label for="login-pass">密码</label>
+      <input id="login-pass" type="password" placeholder="password" autocomplete="current-password">
+    </div>
+    <div class="field">
+      <label for="login-tenant">登录租户（X-Tenant-Id）</label>
+      <input id="login-tenant" value="tenant-ui" autocomplete="off">
+    </div>
+    <button id="btn-login">登录并获取 JWT</button>
+    <button class="ghost" id="btn-logout">清除本地 JWT</button>
+    <span class="msg" id="login-msg">未登录 — 可手动填入 Bearer Token，或使用上方表单登录</span>
   </div>
 
   <div class="statusbar">
@@ -183,7 +208,8 @@
 <footer>
   同一 JSON 响应体与 <code>X-Trace-Id</code> 响应头携带链路标识（ADR 0013）；控制台由
   <code>xs-app-console</code> 同源托管，直接消费运行时 OpenAPI，无独立前端构建产物。
-  生产环境请切换 JWT 模式、在上方填入 Bearer Token，并通过权限点 seeding 与角色绑定授予访问权限。
+  生产环境请使用上方登录表单获取 JWT（自动存入本地并在刷新后恢复），也可手动填入 Bearer Token；
+  权限点 seeded 后仍需通过角色绑定授予访问权限。登录走 bootstrap 端点 <code>/api/v1/auth/login</code>，由控制面签发带权限快照的 JWT。
 </footer>
 
 <script>
@@ -241,6 +267,66 @@ async function api(path, opts) {
     throw new Error(payload.code + ' — ' + (payload.message || ''));
   }
   return payload;
+}
+
+const TOKEN_STORAGE_KEY = 'xs.console.accessToken';
+
+function applyToken(token, message) {
+  $('token').value = token || '';
+  if (token) {
+    $('login-msg').textContent = message || '已登录 — JWT 已自动填入 Bearer Token';
+    $('login-msg').style.color = 'var(--ok)';
+  } else {
+    $('login-msg').textContent = message || '未登录 — 可手动填入 Bearer Token，或使用上方表单登录';
+    $('login-msg').style.color = '';
+  }
+}
+
+function restoreToken() {
+  try {
+    const cached = localStorage.getItem(TOKEN_STORAGE_KEY);
+    if (cached) { applyToken(cached, '已从本地恢复 JWT'); }
+  } catch (ignored) { /* localStorage unavailable */ }
+}
+
+async function doLogin() {
+  const user = $('login-user').value.trim();
+  const pass = $('login-pass').value;
+  const tenant = $('login-tenant').value.trim();
+  const msg = $('login-msg');
+  if (!user || !pass || !tenant) {
+    msg.textContent = '请填写用户名、密码与租户'; msg.style.color = 'var(--err)'; return;
+  }
+  msg.textContent = '登录中…'; msg.style.color = '';
+  // login is a bootstrap endpoint: header-trusted, no bearer token required.
+  try {
+    const res = await fetch('/api/v1/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Tenant-Id': tenant },
+      body: JSON.stringify({ credentialUsername: user, password: pass })
+    });
+    let payload = null;
+    try { payload = await res.json(); } catch (ignored) { /* non-JSON */ }
+    if (!res.ok || !payload || payload.code !== '0') {
+      const detail = payload ? (payload.message || payload.code) : res.statusText;
+      msg.textContent = '登录失败：HTTP ' + res.status + ' — ' + detail;
+      msg.style.color = 'var(--err)';
+      return;
+    }
+    const token = payload.data && payload.data.accessToken;
+    if (!token) { msg.textContent = '登录响应缺少 accessToken'; msg.style.color = 'var(--err)'; return; }
+    try { localStorage.setItem(TOKEN_STORAGE_KEY, token); } catch (ignored) { /* localStorage unavailable */ }
+    $('tenant').value = tenant;
+    applyToken(token, '登录成功 — JWT 已自动填入 Bearer Token');
+    refreshAll();
+  } catch (e) {
+    msg.textContent = '登录异常：' + e.message; msg.style.color = 'var(--err)';
+  }
+}
+
+function doLogout() {
+  try { localStorage.removeItem(TOKEN_STORAGE_KEY); } catch (ignored) { /* noop */ }
+  applyToken('', '已清除本地 JWT — 可重新登录或手动填入 Bearer Token');
 }
 
 function renderTable(host, columns, rows, cellRenderers) {
@@ -417,6 +503,10 @@ async function refreshAll() {
 
 $('btn-refresh').addEventListener('click', refreshAll);
 $('btn-clear-trace').addEventListener('click', () => { $('trace').value = ''; });
+$('btn-login').addEventListener('click', doLogin);
+$('btn-logout').addEventListener('click', doLogout);
+$('login-pass').addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+restoreToken();
 $('btn-create-tenant').addEventListener('click', async () => {
   const name = $('tenant-name').value.trim();
   if (!name) { return; }
