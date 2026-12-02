@@ -69,7 +69,7 @@ The production profile disables header trust (`xs.tenant.allow-header=false`) an
 
 The framework is a **verified base plus control-plane domains, one real business domain, a transactional outbox, a working two-service split, end-to-end trace correlation, a static console UI and a production-hardened control plane**. Observability here means correlation only (no metrics / tracing exporters). The UI now takes a Bearer Token but has no built-in login page (the token is issued by the auth domain or externally); `xs-app-order` and the other standalone assemblies remain dev header mode. Treat the goal above as the target state and grow into it domain by domain.
 
-> **Delivery status (2026-12-02):** everything above is now pushed to `origin/main`; local and remote `main` both point at `f6c20c5…`. All eight feature commits are online with their original SHAs, joined to the upstream baseline `410f353` by a non-destructive `-s ours` merge commit — no history rewritten, no force push, no remote history lost. See `DELIVERY_STATUS.md` for the inventory, how the histories were connected and the transport notes.
+> **Delivery status (2026-12-02):** everything above is now pushed to `origin/main`; local and remote `main` are in sync. All eight feature commits are online with their original SHAs, joined to the upstream baseline `410f353` by a non-destructive `-s ours` merge commit — no history rewritten, no force push, no remote history lost. See `DELIVERY_STATUS.md` for the inventory, how the histories were connected and the transport notes.
 
 ## Order of work
 

@@ -1,7 +1,7 @@
 # 交付与 Git 同步状态（Delivery Status）
 
 - 最后核对：2026-12-02
-- 结论：**全部开发成果已推送到 `origin/main`。** 远程 `main` 与本地 `main` 同指 `f6c20c5d476886e35f8a85bf7fc763f0acf0b26e`；8 个功能域 commit 与远程基线 `410f353` 的完整历史均在线。
+- 结论：**全部开发成果已推送到 `origin/main`。** 远程 `main` 与本地 `main` 保持同步（当前 sha 一律以 `git rev-parse main` 为准）；8 个功能域 commit、历史连接 merge `f6c20c5` 与远程基线 `410f353` 的完整历史均在线。
 - 本文是「交付状态 / 历史如何接通 / 推送通道注意事项」的单一事实来源。功能能力本身见 `VISION.md` 与各 ADR。
 
 ## 1. 仓库与同步事实
@@ -11,7 +11,7 @@
 | origin | `https://github.com/QQ2430042/xs-framework.git` | `git remote -v` |
 | 默认分支 / 本地分支 | `main` / `main`（已由 `master` 改名对齐） | `git branch -vv` |
 | upstream | `origin/main`（已配置） | `git status -sb` |
-| 远程 `main` HEAD | `f6c20c5d476886e35f8a85bf7fc763f0acf0b26e` | 远程 refs + 本地 `git rev-parse main`，两者一致 |
+| 远程 `main` HEAD | 与本地 `main` 一致，当前 sha 以 `git rev-parse main` 为准；本轮同步的历史连接点为 `f6c20c5`，其后另有文档状态刷新提交 | 远程 refs + `git rev-parse main` |
 | 推送前远程 HEAD | `410f3538…`（`XX`，2026-11-26，user/tenant 两域基线，22 个根条目） | GitHub API `branches/main` |
 | 历史连接点 | merge commit `f6c20c5`，parents = `fe6f1f6`（本地功能链）+ `410f353`（远程基线） | `git log --graph` |
 | 推送前备份 | `backup/pre-push-master` → `fe6f1f6` | `git branch` |
@@ -54,7 +54,7 @@
 
 ## 5. 验证结果
 
-- 远程 refs：`HEAD` 与 `refs/heads/main` 均为 `f6c20c5…`，与本地 `git rev-parse main` 一致。
+- 远程 refs：两次推送后 `HEAD` 与 `refs/heads/main` 均与当时的本地 `main` 一致（最终复核 `989fb3f…`）；当前值以 `git rev-parse main` 为准。
 - 工作树：`git diff --quiet` 确认推送前后内容零变化。
 - 本地 CI：`bash scripts/ci/verify.sh` **8/8 全绿**（56 tests 0 失败、G06 `8 specs / 28 paths / 36 operations`、G07 零漂移、W02 clean）；推送不改代码，门禁结果保持有效。
 - 网页可核对：19 个新模块目录、ADR 0007–0014、`docs/spec/DELIVERY_STATUS.md` 均已出现。

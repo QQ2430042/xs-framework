@@ -2,7 +2,7 @@
 
 基于 Spring Boot 4 / JDK 25 / JPA 的长期维护服务基座，采用 SDD（Spec-Driven Development）方式演进。同一套 `api-* / module-* / starter-* / app-*` 模块即可装配为**单体**，也可拆成**独立微服务**。
 
-> **交付状态（2026-12-02）**：全部开发成果**已推送到 `origin/main`**，本地 `main` 与远程同指 `f6c20c5…`。8 个功能域（auth / audit / config / authz / order / outbox / observability / 控制面生产化）共 8 个功能 commit 全部在线、sha 未改写；历史通过 merge commit 与远程基线 `410f353` 接通，未使用 force push、未丢失远程历史。清单、接通方式与推送通道说明见 `docs/spec/DELIVERY_STATUS.md`。
+> **交付状态（2026-12-02）**：全部开发成果**已推送到 `origin/main`**，本地 `main` 与远程保持同步。8 个功能域（auth / audit / config / authz / order / outbox / observability / 控制面生产化）共 8 个功能 commit 全部在线、sha 未改写；历史通过 merge commit 与远程基线 `410f353` 接通，未使用 force push、未丢失远程历史。清单、接通方式与推送通道说明见 `docs/spec/DELIVERY_STATUS.md`。
 
 ## 技术基线
 
