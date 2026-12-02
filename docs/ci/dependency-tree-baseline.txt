@@ -312,6 +312,7 @@ com.xsframework:xs-app-authz:jar:0.1.0-SNAPSHOT
 +- com.xsframework:xs-module-authz:jar:0.1.0-SNAPSHOT:compile
 |  +- com.xsframework:xs-common-core:jar:0.1.0-SNAPSHOT:compile
 |  +- com.xsframework:xs-api-authz:jar:0.1.0-SNAPSHOT:compile
+|  +- com.xsframework:xs-api-auth:jar:0.1.0-SNAPSHOT:compile
 |  +- com.xsframework:xs-starter-web:jar:0.1.0-SNAPSHOT:compile
 |  |  +- org.springframework.boot:spring-boot-starter-webmvc:jar:4.2.0:compile
 |  |  |  +- org.springframework.boot:spring-boot-starter-jackson:jar:4.2.0:compile
@@ -1220,6 +1221,7 @@ com.xsframework:xs-module-auth:jar:0.1.0-SNAPSHOT
 com.xsframework:xs-module-authz:jar:0.1.0-SNAPSHOT
 +- com.xsframework:xs-common-core:jar:0.1.0-SNAPSHOT:compile
 +- com.xsframework:xs-api-authz:jar:0.1.0-SNAPSHOT:compile
++- com.xsframework:xs-api-auth:jar:0.1.0-SNAPSHOT:compile
 +- com.xsframework:xs-starter-web:jar:0.1.0-SNAPSHOT:compile
 |  +- org.springframework.boot:spring-boot-starter-webmvc:jar:4.2.0:compile
 |  |  +- org.springframework.boot:spring-boot-starter:jar:4.2.0:compile

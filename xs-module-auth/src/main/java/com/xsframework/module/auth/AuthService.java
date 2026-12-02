@@ -5,6 +5,7 @@ import com.xsframework.api.audit.RecordAuditCommand;
 import com.xsframework.api.auth.AuthPort;
 import com.xsframework.api.auth.CreateCredentialCommand;
 import com.xsframework.api.auth.CredentialView;
+import com.xsframework.api.auth.GrantedPermissionsPort;
 import com.xsframework.api.auth.LoginCommand;
 import com.xsframework.api.auth.RefreshCommand;
 import com.xsframework.api.auth.RevokeCommand;
@@ -30,6 +31,7 @@ import java.security.SecureRandom;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Base64;
+import java.util.List;
 
 @Service
 public class AuthService implements AuthPort {
@@ -47,6 +49,7 @@ public class AuthService implements AuthPort {
     private final JwtSigner jwtSigner;
     private final TokenRevocationService tokenRevocationService;
     private final ObjectProvider<AuditPort> auditPort;
+    private final ObjectProvider<GrantedPermissionsPort> grantedPermissionsPort;
     private final SecureRandom secureRandom = new SecureRandom();
 
     @Value("${xs.auth.access-token-ttl-seconds:900}")
@@ -62,7 +65,8 @@ public class AuthService implements AuthPort {
                        SigningKeyProvider signingKeyProvider,
                        JwtSigner jwtSigner,
                        TokenRevocationService tokenRevocationService,
-                       ObjectProvider<AuditPort> auditPort) {
+                       ObjectProvider<AuditPort> auditPort,
+                       ObjectProvider<GrantedPermissionsPort> grantedPermissionsPort) {
         this.credentialRepository = credentialRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.authKeyRepository = authKeyRepository;
@@ -71,6 +75,7 @@ public class AuthService implements AuthPort {
         this.jwtSigner = jwtSigner;
         this.tokenRevocationService = tokenRevocationService;
         this.auditPort = auditPort;
+        this.grantedPermissionsPort = grantedPermissionsPort;
     }
 
     @Override
@@ -191,8 +196,15 @@ public class AuthService implements AuthPort {
         String jti = Ids.uuid();
         Instant now = Instant.now();
         Instant accessExpiry = now.plusSeconds(accessTokenTtlSeconds);
+        // ADR 0015: embed a self-contained permission snapshot when the authz port is
+        // assembled. ObjectProvider keeps xs-app-auth (auth-only) usable with an empty
+        // snapshot; login and refresh both re-resolve, so a grant takes effect on re-login.
+        GrantedPermissionsPort permissionsPort = grantedPermissionsPort.getIfAvailable();
+        List<String> permissions = permissionsPort == null
+                ? List.of()
+                : permissionsPort.grantedKeys(userId, tenantId);
         String accessToken = jwtSigner.sign(userId, tenantId, jti, key.getSigningKeyKid(),
-                signingKeyProvider.requireKey(key.getSigningKeyKid()), now, accessExpiry);
+                signingKeyProvider.requireKey(key.getSigningKeyKid()), now, accessExpiry, permissions);
 
         String rawRefreshToken = newRefreshToken();
         String refreshTokenHash = sha256(rawRefreshToken);

@@ -21,6 +21,12 @@
       <groupId>com.xsframework</groupId>
       <artifactId>xs-api-authz</artifactId>
     </dependency>
+    <!-- ADR 0015: implement the pure-Java GrantedPermissionsPort so the auth domain can
+         embed a permission snapshot without depending on this module. -->
+    <dependency>
+      <groupId>com.xsframework</groupId>
+      <artifactId>xs-api-auth</artifactId>
+    </dependency>
     <dependency>
       <groupId>com.xsframework</groupId>
       <artifactId>xs-starter-web</artifactId>

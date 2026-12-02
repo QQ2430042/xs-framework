@@ -98,9 +98,10 @@ public class JwtTenantFilter extends OncePerRequestFilter {
             String kid = jwtSigner.readKid(token);
             JwtSigner.Claims claims = jwtSigner.verify(token, signingKeyProvider.requireKey(kid));
             TenantContext.set(claims.tenantId());
-            // Hand off the verified identity to authorization interceptors (ADR 0010).
+            // Hand off the verified identity (incl. the ADR 0015 permission snapshot) to
+            // authorization interceptors (ADR 0010).
             request.setAttribute(AuthPrincipal.REQUEST_ATTRIBUTE,
-                    new AuthPrincipal.Value(claims.subject(), claims.tenantId()));
+                    new AuthPrincipal.Value(claims.subject(), claims.tenantId(), claims.permissions()));
             try {
                 filterChain.doFilter(request, response);
             } finally {
