@@ -21,6 +21,17 @@
       <groupId>com.xsframework</groupId>
       <artifactId>xs-adapter-user-http</artifactId>
     </dependency>
+    <!-- ADR 0016 FP3: JWT verification + claims-mode RBAC. Added as libraries only;
+         the assembly does NOT component-scan module.auth/authz and registers the
+         minimal DB-free security bean set explicitly (see UserProductionSecurityConfiguration). -->
+    <dependency>
+      <groupId>com.xsframework</groupId>
+      <artifactId>xs-module-auth</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.xsframework</groupId>
+      <artifactId>xs-module-authz</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-flyway</artifactId>

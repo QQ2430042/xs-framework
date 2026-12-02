@@ -1,0 +1,17 @@
+# Production security posture for the standalone user service (ADR 0016, FP3).
+# Tenant identity comes from a verified JWT; claims-mode RBAC and the DB-free
+# verification beans are registered by UserProductionSecurityConfiguration.
+#
+# xs.authz.enforcement is deliberately NOT set: claims mode is pinned in that
+# configuration because this assembly has no authorization store. Leaving the key out
+# also prevents this profile from overriding the control plane's local enforcement when
+# several assemblies share one classpath.
+#
+# rls-enabled is deliberately NOT set: on real PostgreSQL it comes from application-pg.yml.
+xs:
+  tenant:
+    allow-header: false
+  auth:
+    signing-keys: ${XS_AUTH_KEYS:}
+    service-subject: ${XS_AUTH_SERVICE_SUBJECT:svc:user}
+    service-token-ttl-seconds: ${XS_AUTH_SERVICE_TOKEN_TTL_SECONDS:60}
