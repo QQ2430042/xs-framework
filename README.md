@@ -2,7 +2,7 @@
 
 基于 Spring Boot 4 / JDK 25 / JPA 的长期维护服务基座，采用 SDD（Spec-Driven Development）方式演进。同一套 `api-* / module-* / starter-* / app-*` 模块即可装配为**单体**，也可拆成**独立微服务**。
 
-> **交付状态（2026-12-02）**：本仓库的全部开发成果目前**只在本地 `master`，尚未推送到 `origin`**；远程 `main` 仍停留在 2026-11-26 的基线快照（仅 user/tenant 两域）。8 个功能域（auth / audit / config / authz / order / outbox / observability / 控制面生产化）共 8 个功能 commit 全部未推送。清单、阻塞原因与推送前的历史处理方案见 `docs/spec/DELIVERY_STATUS.md`。
+> **交付状态（2026-12-02）**：全部开发成果**已推送到 `origin/main`**，本地 `main` 与远程同指 `f6c20c5…`。8 个功能域（auth / audit / config / authz / order / outbox / observability / 控制面生产化）共 8 个功能 commit 全部在线、sha 未改写；历史通过 merge commit 与远程基线 `410f353` 接通，未使用 force push、未丢失远程历史。清单、接通方式与推送通道说明见 `docs/spec/DELIVERY_STATUS.md`。
 
 ## 技术基线
 
@@ -93,7 +93,7 @@ XS_AUTH_KEYS='prod-kid=<base64-secret>' XS_AUTH_BOOTSTRAP_KID='prod-kid' \
 
 - 架构总览：`docs/spec/ARCHITECTURE.md`
 - 目标与已定口径：`docs/spec/VISION.md`、`docs/adr/0006-five-architecture-calibers.md`
-- 交付 / Git 同步状态：`docs/spec/DELIVERY_STATUS.md`（未推送功能清单、阻塞原因与推送方案）
+- 交付 / Git 同步状态：`docs/spec/DELIVERY_STATUS.md`（已推送功能清单、历史接通方式与推送通道说明）
 - CI 门禁规则：`docs/spec/CI_GATES.md`
 - GWT 用例：`docs/spec/user/create-user.spec.md`、`docs/spec/tenant/manage-tenant.spec.md`、`docs/spec/order/create-order.spec.md`、`docs/spec/outbox/manage-outbox.spec.md`、`docs/spec/observability/trace-propagation.spec.md`、`docs/spec/authz/production-profile.spec.md`
 - authored OpenAPI：`docs/spec/openapi/`，运行时契约：`docs/api/openapi.{yaml,json}`

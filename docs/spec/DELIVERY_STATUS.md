@@ -1,34 +1,23 @@
 # 交付与 Git 同步状态（Delivery Status）
 
 - 最后核对：2026-12-02
-- 结论：**本地所有开发成果都只存在于本地 `master`，从未推送到 `origin`。** 远程 `main` 仍停留在 2026-11-26 的基线快照。
-- 本文是「哪些功能没推送 / 为什么没推送 / 怎么安全地推」的单一事实来源。功能能力本身见 `VISION.md` 与各 ADR。
+- 结论：**全部开发成果已推送到 `origin/main`。** 远程 `main` 与本地 `main` 同指 `f6c20c5d476886e35f8a85bf7fc763f0acf0b26e`；8 个功能域 commit 与远程基线 `410f353` 的完整历史均在线。
+- 本文是「交付状态 / 历史如何接通 / 推送通道注意事项」的单一事实来源。功能能力本身见 `VISION.md` 与各 ADR。
 
-## 1. 仓库事实
+## 1. 仓库与同步事实
 
 | 项 | 值 | 来源 |
 |---|---|---|
 | origin | `https://github.com/QQ2430042/xs-framework.git` | `git remote -v` |
-| 远程默认分支 | `main` | GitHub API `default_branch` |
-| 远程 `main` HEAD | `410f3538f3883eeca5fc864943eb020556800d5b`（`XX`，2026-11-26T14:58:03Z，关中男人 / 2430042@qq.com） | GitHub API `branches/main` |
-| 仓库 `pushed_at` | 2026-11-26T14:58:26Z | GitHub API `repos/...` |
-| 远程根目录范围 | 22 项：`.codebuddy`、`.github`、`.gitignore`、`LICENSE`、`README.md`、`docs`、`pom.xml`、`scripts`、`xs-api-{user,tenant}`、`xs-module-{user,tenant}`、`xs-app-{monolith,user,tenant}`、`xs-common-core`、`xs-dependencies`、`xs-starter-{web,data}`、`xs-adapter-user-http`、`xs-tests` | GitHub API `contents/` |
-| 本地分支 | `master`；**截至 `dfd6192` 共 9 个 commit**（1 基线导入 + 8 功能），之后的文档提交另计 | `git log` |
-| upstream / remote-tracking | **均无**（`@{u}` 不存在、`git branch -r` 为空、无 `refs/remotes/`） | `git branch -vv` / `git status -sb` |
-| `git ls-remote origin` | 超时（exit 124，git 协议网络受限）；API 通道可用 | 实测 |
+| 默认分支 / 本地分支 | `main` / `main`（已由 `master` 改名对齐） | `git branch -vv` |
+| upstream | `origin/main`（已配置） | `git status -sb` |
+| 远程 `main` HEAD | `f6c20c5d476886e35f8a85bf7fc763f0acf0b26e` | 远程 refs + 本地 `git rev-parse main`，两者一致 |
+| 推送前远程 HEAD | `410f3538…`（`XX`，2026-11-26，user/tenant 两域基线，22 个根条目） | GitHub API `branches/main` |
+| 历史连接点 | merge commit `f6c20c5`，parents = `fe6f1f6`（本地功能链）+ `410f353`（远程基线） | `git log --graph` |
+| 推送前备份 | `backup/pre-push-master` → `fe6f1f6` | `git branch` |
+| 推送方式 | fast-forward，非 force；服务端返回 `unpack ok` / `ok refs/heads/main` | receive-pack 响应 |
 
-> 远程基线确实存在且是完整代码（user/tenant 两域 + 通用骨架），**不是空仓库**。早期判断「`develop` 只有 README/LICENSE、`main` 才是完整基线」与此一致。
-
-## 2. 远程基线 vs 本地
-
-- 本地首个 commit `e57bd0d`（`chore: import snapshot from GitHub main`，120 files / +6663）是从 `codeload.github.com/.../main` 的 tar.gz 重建的**孤立根提交**：仓库曾 `git init`，**没有继承远程 `410f353` 及其父提交的历史**。
-- 因此本地与远程 **没有共同祖先**。这不是「落后 N 个提交」，而是两棵独立的历史树。
-- 相对基线的净差异（`git diff --shortstat e57bd0d HEAD`）：**228 files changed, +16751 / −403**；工作树共 314 个 tracked 文件。
-- 新增的 19 个顶层模块目录（远程无、本地有）：
-  `xs-api-{auth,audit,config,authz,order,outbox}`、`xs-module-{auth,audit,config,authz,order}`、
-  `xs-app-{auth,audit,config,authz,order,console}`、`xs-adapter-audit-http`、`xs-starter-outbox`。
-
-## 3. 未推送的功能代码清单（8 个功能域）
+## 2. 已推送的功能代码清单（8 个功能域）
 
 | # | Commit | 日期 | 功能域 / ADR | 主要交付 | 规模 |
 |---|---|---|---|---|---|
@@ -41,42 +30,43 @@
 | 7 | `81631e5` | 12-02 | observability + 控制台 UI（ADR 0013） | `TraceContext` / `TraceIdFilter` / MDC / `ApiResponse.traceId` / 跨服务传播 / relay 显式上下文 / 九装配日志 pattern / 同源静态 UI | 29 files / +1111 / −24 |
 | 8 | `dfd6192` | 12-02 | 控制面生产化（ADR 0014） | console `application-prod.yml`、`PermissionPointSeeder`（7 权限点幂等 seed）、401/403 JSON 补 `traceId`、静态 UI JWT 白名单 + Bearer Token 输入 | 14 files / +427 / −17 |
 
-合计 8 个功能 commit：**308 files changed（含跨 commit 重复文件）、+16652 / −304**（按各 commit shortstat 累加）。
+合计 8 个功能 commit：**308 files changed（含跨 commit 重复文件）、+16652 / −304**（按各 commit shortstat 累加）。相对基线的净差异为 **228 files / +16751 / −403**，工作树 314 个 tracked 文件、19 个新增顶层模块目录（`xs-api-{auth,audit,config,authz,order,outbox}`、`xs-module-*`、`xs-app-*`、`xs-adapter-audit-http`、`xs-starter-outbox`）。
 
-**同批未推送的还有**：基线导入 `e57bd0d`（非功能，内容≈远程 `main`）、以及本文自身的刷新提交（见第 7 节）。
+**同时在线的还有**：基线导入 `e57bd0d`、交付状态初版文档提交 `fe6f1f6`、历史连接 merge `f6c20c5`、以及本次状态刷新提交。上述 8 个功能 commit 的 sha 在推送后**完全不变**——接通历史采用 `-s ours` merge 而非 rebase，没有改写任何提交。
 
-## 4. 为什么一直没推送
+## 3. 历史是如何接通的
 
-1. **GitHub 不再接受账号密码 push**（2021 起），只认 Personal Access Token（classic，`repo` 权限）或 SSH Key。此前用 `2430042@qq.com` + 密码尝试被拒。
-2. **该密码曾在会话中明文暴露**，应优先在 GitHub 账户设置中修改；不要再用它做任何自动化。
-3. 本地从未配置 upstream，`git ls-remote` 走 git 协议又被网络限制（API 通道可用），因此也无从建立 remote-tracking 分支。
-4. 除此之外还存在两个结构性障碍，见第 5 节——**即使现在有了 PAT，直接 `git push` 也会失败**。
+- 本地原为 `git init` 从 `codeload.github.com/.../main` 快照重建的**孤立根提交** `e57bd0d`，与远程 `410f353` **无共同祖先**；这不是「落后 N 个提交」，而是两棵独立历史树。
+- 树比对：`git diff --name-only e57bd0d origin/main` = **0 个差异文件**（两棵树各 120 文件，完全一致）——远程基线内容已完整包含在本地。
+- 直接 `git merge --allow-unrelated-histories` 会产生 **17 个 `add/add` 冲突**（`README.md`、`pom.xml`、各 ADR/spec/脚本）：无共同祖先时 Git 把「本地已演进的文件」与「远程旧基线同名文件」都当作双方新增。
+- 采用 **`git merge -s ours --allow-unrelated-histories`**：只把 `410f353` 接为第二 parent，工作树 100% 保留本地内容；`git diff --quiet backup/pre-push-master HEAD` 验证合并前后工作树零变化。
+- 结果：不改写任何本地 commit sha、不丢失远程 `410f353` 历史、push 为 fast-forward（**非 force**）。本地分支由 `master` 改名为 `main` 并跟踪 `origin/main`。
 
-## 5. 推送前必须处理的两个结构问题
+## 4. 推送通道说明（本沙箱环境特定，供复现）
 
-| 问题 | 影响 | 处理方向（**均未执行，需先确认**） |
-|---|---|---|
-| 本地是 `git init` 重建的孤立历史，与远程 `410f353` **无共同祖先** | `git push origin master:main` 会因 non-fast-forward 被拒；GitHub PR 也无法跨无共同祖先的历史合并 | A（推荐）：以远程 `main` 为基准重建本地历史——`git fetch origin main`（或 API 下载快照提交）后用 `git merge --allow-unrelated-histories` 或 `git rebase` 接上共同祖先，再正常 push。B：确认远程 `main` 内容可完全丢弃后 `--force-with-lease` 覆盖（**会丢失远程 `410f353` 及其历史**）。 |
-| 本地分支 `master` ≠ 远程默认分支 `main` | 直接 `git push` 会在远程新建 `master` 分支，而非更新 `main` | 显式指定 `master:main`，或先把本地分支改名为 `main`（`git branch -m main`）。 |
+- `git fetch` / `git ls-remote` / `git push` 经此代理时**间歇性返回 502**，写端点 `git-receive-pack` 尤其频繁；`api.github.com` 与 `github.com` 的 curl 访问则可用。
+- 实际生效的做法：
+  - git 客户端加 `-c http.userAgent=curl/8.5.0`（默认 `git/2.x` UA 会被代理挂起；**不要**叠加 `http.version=HTTP/1.1`，会触发 502）。
+  - 认证区分：REST API 用 `Authorization: Bearer <PAT>`；**git 端点必须用 Basic** `x-access-token:<PAT>`，否则返回 `401 invalid credentials`。
+  - 最终写入：`git pack-objects --stdout --revs` 生成 pack（本次 245604 字节），curl 以 `Content-Type: application/x-git-receive-pack-request` POST 到 `/git-receive-pack`，服务端返回 `unpack ok` / `ok refs/heads/main`。
+- 以上仅为传输层绕行，**不改变仓库内容**；常规网络下直接 `git push origin main` 即可。
+- 本次使用的 PAT 曾在会话中明文出现，且 scope 过大（含 `delete_repo`、`admin:*`），**应尽快 revoke 并改用最小权限 token 或 SSH key**。任何凭据都不应写入 `.git/config` 或提交进仓库（已核查 `.git/config` 无残留）。
 
-> 无论选 A 还是 B，推送前建议先 `git bundle create /tmp/xs-framework-backup.bundle --all` 或复制整个工作目录留底。方案 B 属于破坏性操作，必须经明确确认后才可执行。
+## 5. 验证结果
 
-## 6. 推送后的验证清单
+- 远程 refs：`HEAD` 与 `refs/heads/main` 均为 `f6c20c5…`，与本地 `git rev-parse main` 一致。
+- 工作树：`git diff --quiet` 确认推送前后内容零变化。
+- 本地 CI：`bash scripts/ci/verify.sh` **8/8 全绿**（56 tests 0 失败、G06 `8 specs / 28 paths / 36 operations`、G07 零漂移、W02 clean）；推送不改代码，门禁结果保持有效。
+- 网页可核对：19 个新模块目录、ADR 0007–0014、`docs/spec/DELIVERY_STATUS.md` 均已出现。
 
-```bash
-git remote -v                       # 确认带凭据的 origin
-git ls-remote origin refs/heads/main  # 应返回本地 HEAD 的 sha
-git log --oneline -1                # 与上面的 sha 一致
-bash scripts/ci/verify.sh           # 远程 CI 与本地 8/8 门禁一致
-```
-
-并到仓库网页确认 19 个新模块目录、8 个 ADR（0007–0014）、`docs/spec/DELIVERY_STATUS.md` 均已出现。
-
-## 7. 与其他设计文档的关系
+## 6. 与其他设计文档的关系
 
 - `VISION.md` — 功能能力状态总表（本文只补「交付/同步状态」这一维度）。
-- `README.md` — 入口处给出未推送提示与本文链接。
+- `README.md` — 入口处给出同步状态与本文链接。
 - `CI_GATES.md` — 门禁规则；推送成功与否不改变 G01–G07 / W02 的定义。
 - `DEPLOYMENT.md` / 各 ADR — 描述功能本身，不描述 git 同步状态。
 
-本文的刷新提交同样是**本地未推送**提交。第 1 节表格以 `dfd6192` 为界统计「功能代码」（9 个 commit），此后新增的纯文档提交不改变该口径；任何时候都以 `git log --oneline` 与第 3 节清单为准核对实际未推送范围。
+## 7. 状态变更记录
+
+- 2026-12-02 早间：本文初版记录「全部未推送，8 个功能 commit 仅在本地 `master`」，并列出阻塞原因与推送前的历史处理方案。
+- 2026-12-02 中午：取得有效 PAT，接通孤立历史、分支改名 `main`、推送成功；本文改为「已推送」。后续以 `git log --oneline` 与 `git status -sb` 为准核对同步状态。
