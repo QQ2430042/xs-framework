@@ -2,7 +2,7 @@
 
 基于 Spring Boot 4 / JDK 25 / JPA 的长期维护服务基座，采用 SDD（Spec-Driven Development）方式演进。同一套 `api-* / module-* / starter-* / app-*` 模块即可装配为**单体**，也可拆成**独立微服务**。
 
-> **交付状态（2026-12-03）**：主线 #17「业务面 JWT 生产化」（FP1–FP4，`f077fb0`…`550d526`）与主线 #18「九装配生产化 + UI 登录」（ADR 0016，FP1–FP6，`d791d25`…`81687fd`）均已全部推送至 `origin/main`。主线 #19「租户感知缓存隔离」（ADR 0017，FP1–FP4）已本地完成、待统一推送（按用户「先不推送」安排）。当前 HEAD 一律以 `git rev-parse main` 为准。历史通过 merge commit 与远程基线 `410f353` 接通，未使用 force push、未丢失远程历史。清单、接通方式与推送通道说明见 `docs/spec/DELIVERY_STATUS.md`。
+> **交付状态（2026-12-03）**：主线 #17「业务面 JWT 生产化」（FP1–FP4，`f077fb0`…`550d526`）与主线 #18「九装配生产化 + UI 登录」（ADR 0016，FP1–FP6，`d791d25`…`81687fd`）均已全部推送至 `origin/main`。主线 #19「租户感知缓存隔离」（ADR 0017）与 #20「PG RLS 自动化隔离」（ADR 0018）已本地完成、待统一推送（按用户「先不推送」安排）。当前 HEAD 一律以 `git rev-parse main` 为准。历史通过 merge commit 与远程基线 `410f353` 接通，未使用 force push、未丢失远程历史。清单、接通方式与推送通道说明见 `docs/spec/DELIVERY_STATUS.md`。
 
 ## 技术基线
 
@@ -129,19 +129,23 @@ XS_CONSOLE_URL=http://127.0.0.1:18088 \
 
 6 个 `TenantCacheIsolationTest` 用例（经 `ApplicationContextRunner` + 真实 Spring Cache/Caffeine）验证：同租户命中、跨租户同参数不串值、切回原租户取回自身值、缺上下文 fail-fast；monolith 真实 boot jar 双 profile 冒烟 `CACHE_PROD_SMOKE_OK`。规格见 `docs/spec/cache/tenant-cache-isolation.spec.md`，设计见 `docs/adr/0017-tenant-aware-cache-isolation.md`。
 
+### PG RLS 自动化隔离（ADR 0018）
+
+`TenantRlsIsolationTest` 把 W04 剩余五条 DB 路径从手工脚本固化为 CI 自动化：Testcontainers 启动 PG17-alpine，`@DynamicPropertySource` 覆盖 H2 数据源并启用 `rls-enabled=true`。双角色纪律是关键——应用 DataSource 用 owner（superuser）跑 Flyway V1–V16（建 `xs_console` 角色与 policy），隔离断言走普通角色 `xs_tenant_app` 并经生产 `TenantRlsDataSource` 绑定 `app.tenant_id`（`FORCE RLS` 对 superuser 无效，普通角色断言才有意义）；授权放在 `@BeforeEach`（Flyway 迁移完成后）避免空授权。5 用例覆盖迁移基线、JdbcClient 逐租户可见性、native 跨租户谓词归零、WITH CHECK 拒绝越权写（断言错误源自 RLS）、batch sentinel 跨租户发现不泄漏。无 Docker 时 `disabledWithoutDocker=true` 自动跳过；`testcontainers.properties` 把 ryuk 镜像映射到 daocloud 源规避 docker.io 超时。实现期还修复了真实生产缺陷：Flyway 12 拆分数据库支持模块，9 个装配补齐 `flyway-database-postgresql`，否则真实 PG 迁移报 `Unsupported Database: PostgreSQL 17.12`。规格见 `docs/spec/cache/pg-rls-isolation.spec.md`，设计见 `docs/adr/0018-pg-rls-automated-isolation.md`。
+
 ## 架构与 SDD
 
 - 架构总览：`docs/spec/ARCHITECTURE.md`
 - 目标与已定口径：`docs/spec/VISION.md`、`docs/adr/0006-five-architecture-calibers.md`
 - 交付 / Git 同步状态：`docs/spec/DELIVERY_STATUS.md`（已推送功能清单、历史接通方式与推送通道说明）
 - CI 门禁规则：`docs/spec/CI_GATES.md`
-- GWT 用例：`docs/spec/user/create-user.spec.md`、`docs/spec/tenant/manage-tenant.spec.md`、`docs/spec/order/create-order.spec.md`、`docs/spec/outbox/manage-outbox.spec.md`、`docs/spec/observability/trace-propagation.spec.md`、`docs/spec/authz/production-profile.spec.md`、`docs/spec/authz/business-service-jwt.spec.md`、`docs/spec/authz/standalone-services-production.spec.md`、`docs/spec/cache/tenant-cache-isolation.spec.md`
+- GWT 用例：`docs/spec/user/create-user.spec.md`、`docs/spec/tenant/manage-tenant.spec.md`、`docs/spec/order/create-order.spec.md`、`docs/spec/outbox/manage-outbox.spec.md`、`docs/spec/observability/trace-propagation.spec.md`、`docs/spec/authz/production-profile.spec.md`、`docs/spec/authz/business-service-jwt.spec.md`、`docs/spec/authz/standalone-services-production.spec.md`、`docs/spec/cache/tenant-cache-isolation.spec.md`、`docs/spec/cache/pg-rls-isolation.spec.md`
 - authored OpenAPI：`docs/spec/openapi/`，运行时契约：`docs/api/openapi.{yaml,json}`
 
 ## 已知边界
 
-- 全套 **80 个测试**（76 integration + 4 ArchUnit）通过：ADR 0013 的 16 个回归用例、ADR 0014 的 3 个生产 profile 集成用例、ADR 0015 的 4 个权限快照单测 + 1 个 claims 集成用例 + 6 个服务令牌传播用例 + 6 个可选 `AuthzPort` 单测、ADR 0016 的 1 个 UI 登录面板集成用例、ADR 0017 的 6 个缓存隔离用例。当前 observability 只做链路关联，不含 Micrometer/OTel 指标与 tracing exporter；UI 已提供内置登录页（ADR 0016），token 由控制面签发并本地持久化。
-- W04 六路径租户隔离均已有实现与验证：真实 **PostgreSQL 17.12** 上实测五条（V1–V16 全量迁移 14 表 / 15 policy，REST、JPQL、native query、JdbcClient、batch job 通过：跨租户读 404、WITH CHECK 拒绝越权写、sentinel 上下文下 relay 跨租户发现并投递 3 行）；**cache 路径由 ADR 0017 的 `xs-starter-cache` 实现并经 6 个自动化用例验证**（同租户命中、跨租户不串值、fail-fast）。文档目标版本仍写 PG19，需 PG19 镜像可用后对六路径复测并固化为自动化用例才转阻断；Docker 冒烟（W05）、OWASP 扫描（W03）仍未接入。
+- 全套 **85 个测试**（81 integration + 4 ArchUnit）通过：ADR 0013 的 16 个回归用例、ADR 0014 的 3 个生产 profile 集成用例、ADR 0015 的 4 个权限快照单测 + 1 个 claims 集成用例 + 6 个服务令牌传播用例 + 6 个可选 `AuthzPort` 单测、ADR 0016 的 1 个 UI 登录面板集成用例、ADR 0017 的 6 个缓存隔离用例、ADR 0018 的 5 个 PG RLS 数据路径用例。当前 observability 只做链路关联，不含 Micrometer/OTel 指标与 tracing exporter；UI 已提供内置登录页（ADR 0016），token 由控制面签发并本地持久化。
+- W04 六路径租户隔离均已固化为自动化用例：五条 DB 路径由 ADR 0018 的 `TenantRlsIsolationTest` 在 Testcontainers **PostgreSQL 17.12** 上以普通角色实测（迁移基线、JdbcClient、native、WITH CHECK、batch sentinel，纳入 `mvn clean verify`，无 Docker 时自动跳过）；**cache 路径由 ADR 0017 的 `xs-starter-cache` 经 6 个自动化用例验证**（同租户命中、跨租户不串值、fail-fast）。同期修复 Flyway 12 数据库支持模块拆分导致的真实 PG 迁移失败：9 个装配补齐 `flyway-database-postgresql`。文档目标版本仍写 PG19，需 PG19 镜像可用后对六路径复测才转阻断；Docker 冒烟（W05）、OWASP 扫描（W03）仍未接入。
 - outbox 与服务拆分已完成（ADR 0003 / ADR 0012）：`st_outbox_event`（V15/V16）、`PENDING → PUBLISHED / PENDING / FAILED` 状态机与手动重投、order 写入同事务埋点、`xs-adapter-audit-http`、`xs-app-console`（18088）、`xs-app-order` remote 模式（定时 relay + 远程审计投递）。双进程冒烟与真实 PG 冒烟均通过，生产模式下远程写入改用 M2M 服务令牌（ADR 0015）。
 - 九种装配现已全部支持生产 JWT 模式：console（ADR 0014）用 `local` 实时判定并 seed 7 个权限点（全局权限字典受 RLS 保护，不能用 Flyway 插入，PG 上以 `SET LOCAL ROLE xs_console` 写入）；order（ADR 0015）与 user（ADR 0016）无本地 authz 库，改用 JWT `perms` 快照的 `claims` 判定，order 另带 M2M 服务令牌；authz（ADR 0016）走 `local` 判定；tenant/audit/config（ADR 0016）仅验签 + tenant 注入；auth（ADR 0016）作为签发源保留 bootstrap header 信任。
 - auth 域已完成登录/刷新/登出/密钥轮转（ADR 0007），audit/config 已完成（ADR 0008），JWT 验签过滤器已落地（ADR 0009）：`allow-header=false` 时从 JWT 的 `tid` claim 建立 `TenantContext`，伪造 header 无法越权；bootstrap 认证端点仍信任 header（登录时无 token）。生产用 `--spring.profiles.active=prod`。

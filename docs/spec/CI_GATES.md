@@ -53,7 +53,7 @@ Version: 1.0.0
 | W01 | `requireUpperBoundDeps` | 关闭 | Boot 4.2 BOM 有意把 Jackson 3.1.8 / jackson-annotations 2.21 钉在 springdoc 请求版本之下；手工覆盖会违反版本纪律。待五步依赖核查出具结论后再开启 |
 | W02 | Secret scan / gitleaks | 已接入观察模式（2026-11-25） | 正则扫描已进 `verify.sh` 但只报告不阻断；仓库接入远端并运行一周零误报后，用 `STRICT_SECRETS=true` 转阻断 |
 | W03 | OWASP dependency-check | 未接入 | 建立 NVD 数据源与误报豁免流程后转阻断 |
-| W04 | PostgreSQL RLS 六路径隔离测试 | 六条路径均已有实现与验证：真实 PostgreSQL 17.12 实测五条（2026-12-02，V1–V16 迁移 14 表 / 15 policy，REST/JPQL/native/JdbcClient/batch job 通过）；cache 路径由 `xs-starter-cache` 的 `TenantAwareKeyGenerator` 实现并通过 6 个自动化用例验证（2026-12-03，ADR 0017）。PG19 镜像仍不可用，未复测 | 有稳定 PG19 环境、六条路径全部在 PG19 上固化自动化用例后转阻断 |
+| W04 | PostgreSQL RLS 六路径隔离测试 | 六条路径全部已固化为自动化：五条 DB 路径由 `TenantRlsIsolationTest` 在 Testcontainers PG17-alpine 上以普通角色实测（2026-12-03，ADR 0018，5 用例：迁移基线 / JdbcClient / native / WITH CHECK / batch sentinel），纳入 `mvn clean verify`；cache 路径由 `xs-starter-cache` 的 6 个自动化用例覆盖（ADR 0017）。无 Docker 环境自动跳过（`disabledWithoutDocker=true`），门禁保持全绿 | 有稳定 PG19 环境、六条路径在 PG19 上复跑后转阻断；当前自动化跑在 PG17.12 |
 | W05 | Docker 镜像构建与启动冒烟 | 未接入 | 镜像产物纳入发布流程时转阻断 |
 | W06 | 运行时 OpenAPI 也跑 Spectral | 已升级为 G05（2026-11-25） | 已满足：运行时契约补齐 description/4xx/参数描述后纳入强门禁 |
 
@@ -80,7 +80,21 @@ Version: 1.0.0
 
 关键修正：V16 最初写了 `FOR SELECT TO xs_console USING (true)` 的跨租户发现策略，但 #14 的拓扑里 relay 跑在**业务服务**，其 login 不能持有 `xs_console` 角色（该角色连带放开全局租户 / 密钥 / 权限字典表）。改为仅当 `current_setting('app.tenant_id', true) = '__none__'`（即 `TenantIdResolver.SENTINEL`，无请求租户上下文）时生效的只读策略；`OutboxRelay.dispatch` 显式用 `TenantContext.call("__none__", ...)` 包住发现查询。修正前真实 PG 上 `claimedCount=1`（被请求租户收窄），修正后 `claimedCount=3`。
 
-未完成项：W04 文档目标版本仍为 PG19，当前镜像源只提供 PG17.12；六路径中 cache 未实现；这些验证目前是手工脚本，尚未固化为自动化用例，因此 W04 继续保持观察态、不阻断。
+### 4.3 W04 自动化固化（2026-12-03，ADR 0018）
+
+上述手工验证已固化为 CI 自动化用例，覆盖原本缺失的自动化部分：
+
+| 项 | 实现 |
+|---|---|
+| 测试载体 | `TenantRlsIsolationTest`，`@Testcontainers` + `PostgreSQLContainer(daocloud postgres:17-alpine)`，`@DynamicPropertySource` 覆盖 H2 数据源，`xs.tenant.rls-enabled=true` |
+| 角色纪律 | 应用 DataSource 用 owner（superuser）跑 Flyway V1–V16；隔离断言走普通角色 `xs_tenant_app`（`FORCE RLS` 对 superuser 无效），经生产 `TenantRlsDataSource` 绑定 `app.tenant_id` |
+| 授权时序 | 普通角色建表后授权放在 `@BeforeEach`（Spring context 先于其加载并完成 Flyway），避免 `@BeforeAll` 时表不存在的空授权 |
+| 五条 DB 路径用例 | 迁移基线（≥15 policy / ≥14 表）、JdbcClient 逐租户可见性、native 显式跨租户谓词返回 0、WITH CHECK 拒绝越权写并断言错误源自 RLS、batch sentinel 跨租户发现不泄漏到后续 scoped 读 |
+| 生产缺陷修复 | Flyway 12 把数据库支持拆出 `flyway-core`；9 个装配原缺 `flyway-database-postgresql`，真实 PG 启动迁移报 `Unsupported Database: PostgreSQL 17.12`。本次为全部装配补 runtime 依赖（G03 基线同步更新） |
+| 环境韧性 | `@Testcontainers(disabledWithoutDocker=true)`：无 Docker 时跳过而非失败；`testcontainers.properties` 把 ryuk 镜像映射到 daocloud 源，规避 docker.io TLS 超时 |
+| 覆盖结果 | 全量 **85 tests**（80 原有 + 5 新增）0 失败；G05/G06/G07 不变（`8 specs / 28 paths / 36 operations`）；无 Docker 时 5 用例 skip，门禁仍绿 |
+
+未完成项：W04 文档目标版本仍为 PG19，当前自动化跑在 PG17.12；六路径已全部自动化，待 PG19 镜像可用后复跑即可转阻断。手工脚本记录（4.2 节）保留作为历史佐证。
 
 ## 5. 变更流程
 

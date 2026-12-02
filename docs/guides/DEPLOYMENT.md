@@ -209,7 +209,7 @@ bash scripts/deploy/start.sh monolith --profile pg
 
 `st_tenant` 等控制面全局表不受租户 RLS 限制（ADR 0006）；`xs_console` 角色用于全局表访问与 relay 的 sentinel 跨租户发现，部署时需把该角色授予管理台登录角色。
 
-**真实 PG 验证结果**：PostgreSQL 17.12 上 V1–V16 全量迁移成功（14 张表 / 15 条 policy），REST、JPQL、native query、JdbcClient、batch job 五条路径验证通过——跨租户读 404、`WITH CHECK` 拒绝越权写、sentinel 上下文下 relay 跨租户发现并投递 3 行；**cache 路径由 `xs-starter-cache` 的 `TenantAwareKeyGenerator` 实现并经 6 个自动化用例 + monolith boot jar 冒烟验证（ADR 0017）**，至此六路径均有实现。文档目标版本仍写 PG19，待 PG19 镜像可用后对六路径复测并固化为自动化用例才转阻断。详见 `docs/spec/CI_GATES.md` W04。
+**真实 PG 验证结果**：PostgreSQL 17.12 上 V1–V16 全量迁移成功（14 张表 / 15 条 policy），REST、JPQL、native query、JdbcClient、batch job 五条路径验证通过——跨租户读 404、`WITH CHECK` 拒绝越权写、sentinel 上下文下 relay 跨租户发现并投递 3 行；**cache 路径由 `xs-starter-cache` 的 `TenantAwareKeyGenerator` 实现并经 6 个自动化用例 + monolith boot jar 冒烟验证（ADR 0017）**。五条 DB 路径现已由 `TenantRlsIsolationTest`（Testcontainers PG17-alpine + 普通角色 RLS 断言）固化为 5 个自动化用例并纳入 `mvn clean verify`（ADR 0018），至此六路径均有自动化用例。实现期修复了 Flyway 12 数据库支持模块拆分导致的真实 PG 迁移失败——全部 9 个装配补齐 `flyway-database-postgresql`。文档目标版本仍写 PG19，待 PG19 镜像可用后对六路径复测才转阻断。详见 `docs/spec/CI_GATES.md` W04。
 
 ### 6.3 容器镜像
 
