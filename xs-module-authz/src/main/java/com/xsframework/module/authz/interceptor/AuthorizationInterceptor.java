@@ -7,6 +7,7 @@ import com.xsframework.common.ErrorCode;
 import com.xsframework.common.TraceContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -34,15 +35,26 @@ import java.util.List;
 @Component
 public class AuthorizationInterceptor implements HandlerInterceptor {
 
-    static final String MODE_LOCAL = "local";
-    static final String MODE_CLAIMS = "claims";
+    public static final String MODE_LOCAL = "local";
+    public static final String MODE_CLAIMS = "claims";
 
+    /** Null in a claims-only standalone assembly that owns no authorization tables. */
     private final AuthzPort authzPort;
     private final String enforcement;
 
-    public AuthorizationInterceptor(AuthzPort authzPort,
+    /**
+     * ADR 0015 FP3: {@link AuthzPort} is optional. Standalone business services (for example
+     * {@code xs-app-order}) have no role/permission tables and therefore no local
+     * {@code AuthzPort} bean; they pin {@code claims} enforcement and decide purely from the
+     * signed permission snapshot. Making the dependency optional lets those assemblies reuse
+     * this interceptor without dragging in the whole control-plane authorization store.
+     *
+     * <p>In {@code local} mode a missing port is a configuration error and fails fast, rather
+     * than silently allowing the request — deny-by-default must not be weakened.</p>
+     */
+    public AuthorizationInterceptor(ObjectProvider<AuthzPort> authzPortProvider,
                                     @Value("${xs.authz.enforcement:local}") String enforcement) {
-        this.authzPort = authzPort;
+        this.authzPort = authzPortProvider.getIfAvailable();
         this.enforcement = enforcement;
     }
 
@@ -91,6 +103,10 @@ public class AuthorizationInterceptor implements HandlerInterceptor {
             return granted != null && granted.contains(permissionKey);
         }
         // local (default): authoritative real-time check against the control-plane store.
+        if (authzPort == null) {
+            throw new IllegalStateException("xs.authz.enforcement=local requires an AuthzPort bean; "
+                    + "assemblies without a local authorization store must use claims mode");
+        }
         return authzPort.hasPermission(principal.subject(), principal.tenantId(), permissionKey);
     }
 }

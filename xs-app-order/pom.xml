@@ -17,6 +17,17 @@
       <groupId>com.xsframework</groupId>
       <artifactId>xs-module-order</artifactId>
     </dependency>
+    <!-- ADR 0015 FP3: production JWT verification + claims-mode RBAC. Only the DB-free
+         security beans are registered (see OrderProductionSecurityConfiguration); the
+         auth/authz packages are deliberately NOT component-scanned. -->
+    <dependency>
+      <groupId>com.xsframework</groupId>
+      <artifactId>xs-module-auth</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.xsframework</groupId>
+      <artifactId>xs-module-authz</artifactId>
+    </dependency>
     <dependency>
       <groupId>com.xsframework</groupId>
       <artifactId>xs-starter-outbox</artifactId>

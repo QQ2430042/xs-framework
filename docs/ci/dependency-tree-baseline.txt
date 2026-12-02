@@ -777,6 +777,9 @@ com.xsframework:xs-app-order:jar:0.1.0-SNAPSHOT
 |           |  \- org.antlr:antlr4-runtime:jar:4.13.2:compile
 |           \- org.springframework:spring-aspects:jar:7.1.0:compile
 |              \- org.aspectj:aspectjweaver:jar:1.9.27:compile
++- com.xsframework:xs-module-auth:jar:0.1.0-SNAPSHOT:compile
+|  \- com.xsframework:xs-api-auth:jar:0.1.0-SNAPSHOT:compile
++- com.xsframework:xs-module-authz:jar:0.1.0-SNAPSHOT:compile
 +- com.xsframework:xs-starter-outbox:jar:0.1.0-SNAPSHOT:compile
 |  \- org.springframework.boot:spring-boot-starter-jdbc:jar:4.2.0:compile
 |     \- com.zaxxer:HikariCP:jar:7.1.0:compile

@@ -1,0 +1,21 @@
+# Production security posture for the standalone order service (ADR 0015, FP3).
+# Tenant identity comes from a verified JWT claim, not from a client header.
+# The minimal, DB-free security bean set is registered by
+# OrderProductionSecurityConfiguration, which is gated on allow-header=false.
+#
+# xs.authz.enforcement is deliberately NOT set here: claims enforcement is pinned in that
+# configuration because this assembly has no local authorization store. Leaving the key out
+# also prevents this profile file from overriding the control plane's local enforcement when
+# several assemblies share one classpath.
+#
+# rls-enabled is deliberately NOT set here either: on real PostgreSQL the datasource and RLS
+# wrapper are configured by application-pg.yml, which must be activated together with this
+# profile. Enabling it here would wrap an H2 datasource in TenantRlsDataSource and fail on
+# select set_config(...) during a prod-profile smoke run.
+xs:
+  tenant:
+    allow-header: false
+  auth:
+    signing-keys: ${XS_AUTH_KEYS:}
+    service-subject: ${XS_AUTH_SERVICE_SUBJECT:svc:order}
+    service-token-ttl-seconds: ${XS_AUTH_SERVICE_TOKEN_TTL_SECONDS:60}
