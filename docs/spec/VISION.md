@@ -1,0 +1,98 @@
+# Architecture vision
+
+## Goal
+
+Deliver a **tenant-aware microservice management console** and, at the same time, a **reusable base for business microservices**. Business capabilities are built as modules. The same modules are packaged either with the console into one monolith or deployed independently as microservices. Switching between the two is an assembly decision, not a rewrite.
+
+## Two roles, one codebase
+
+| Role | Nature | Typical modules | Deployment |
+|---|---|---|---|
+| Management console | Control plane | `tenant`, `user`, `auth`, `authorization`, `audit`, `config` | Bundled into the monolith, or shipped as its own console service |
+| Business service | Data plane | `order`, `product`, `billing`, ... | Bundled into the monolith, or one `xs-app-<domain>` per domain |
+
+Both roles are built from the same module template (`api-*` + `module-*` + optional `app-*`). The console is not a privileged layer above business modules; it is a set of domains that happens to manage tenants and access. Business modules never import a console module implementation — they call its `api-*` ports, exactly as they would call any other domain.
+
+## Packaging modes
+
+```text
+Monolith (development / small deployment)
+  xs-app-monolith
+    + console modules:  tenant, user, auth, authorization, audit, config
+    + business modules: order, product, billing, ...
+    + one shared database, one schema, st_/sv_ prefixes (RLS on tenant_id)
+
+Microservices (scale-out)
+  xs-app-console   -> console modules only
+  xs-app-order     -> order module + remote adapters for console ports
+  xs-app-product   -> product module + remote adapters for console ports
+  ...              -> one process per domain, each owning its tables
+```
+
+Rules that make both modes possible:
+
+1. `xs-api-*` is pure Java. No Spring, Jakarta, JPA, or web dependency. It is the seam that stays intact when a call becomes remote.
+2. `xs-module-*` communicates only through `api-*`. No cross-module entity, repository, or impl import.
+3. A port has two adapter flavours: a local bean inside the monolith, and a remote adapter (Spring HTTP Interface Client over HTTP/JSON) inside a standalone service. The module code is identical. gRPC is deliberately not adopted (ADR 0003).
+4. Each domain owns its tables and Flyway scripts. Cross-domain reads go through ports, never through joins.
+5. `tenant_id` is on every business table; Hibernate `@TenantId` plus PostgreSQL RLS enforce isolation in both modes.
+6. Domain events carry `tenant_id`; in-process publishing in the monolith is replaced by a **per-service local outbox** plus a pluggable delivery sink (HTTP adapter today, broker later) in microservices. The outbox row shares the business transaction, so a split does not lose events.
+
+## Tenant context propagation
+
+- In-process: `TenantContext` ThreadLocal, set by `TenantContextFilter` from the `X-Tenant-Id` header (development) or from a verified JWT claim (production).
+- Cross-service: propagate the tenant identifier in the HTTP request header; the receiving service re-establishes `TenantContext`. gRPC is not adopted (ADR 0003).
+- Async: `DomainEvent` carries `tenant_id`; consumers open their context explicitly. No implicit ThreadLocal inheritance.
+
+The production profile disables header trust (`xs.tenant.allow-header=false`) and enables RLS (`xs.tenant.rls-enabled=true`).
+
+## Current state vs the goal
+
+| Capability | Status |
+|---|---|
+| Shared base: `common`, `api`, `starter-web`, `starter-data` | Done |
+| Vertical slices: `user` and `tenant` modules + monolith/user/tenant assemblies | Done |
+| Layer boundaries enforced by ArchUnit, CI gates G01-G07 | Done |
+| Tenant context + Hibernate multi-tenancy + PG RLS scripts | Done; W04 isolation verified on real PostgreSQL 17.12 (V1–V16: 14 tables / 15 policies). Five of six paths pass — REST, JPQL, native query, JdbcClient, batch job; cache deferred to observability. PG19 image still unavailable for a re-run |
+| Console domain: `tenant` (control-plane registry) | Done: create/list/get/status-change, global registry, `GlobalEntity`, Flyway V3/V4 |
+| Console domain: `auth` (JWT, refresh rotation, revocation, kid rotation) | Done: `xs-api-auth` / `xs-module-auth` / `xs-app-auth`, Flyway V5/V6, ADR 0007 |
+| Console domain: `authorization` (permission points, deny by default) | Done: `xs-api-authz` / `xs-module-authz` / `xs-app-authz`, full RBAC (4 tables V11/V12), `@RequirePermission` + interceptor, deny-by-default on annotated endpoints (ADR 0010) |
+| Console domain: `audit` / `config` | Done: `st_audit_event` (append-only, GlobalEntity), `st_config_item` (tenant-private), Flyway V7–V10, ADR 0008; audit instrumentation on user/tenant/auth write paths |
+| JWT verification filter + production profile | Done: `JwtTenantFilter` in `xs-module-auth` verifies bearer JWT from `tid` claim when `allow-header=false`; bootstrap auth endpoints remain header-trusted (ADR 0009); `application-prod.yml` added |
+| Business domain: `order` (first data-plane slice) | Done: `xs-api-order` / `xs-module-order` / `xs-app-order`, `st_order` + `st_order_item` (V13/V14), amount rollup + `CREATED -> PAID/CANCELLED`, `@RequirePermission` + audit events, dual assembly (ADR 0011) |
+| Remote adapters for `UserPort` / `AuditPort` | Done: `xs-adapter-user-http` / `xs-adapter-audit-http`, HTTP/JSON declarative clients (`@HttpExchange` + `RestClient`), tenant header propagation, local/remote bean switch (ADR 0003) |
+| Outbox + async event delivery | Done: `xs-api-outbox` / `xs-starter-outbox` / `st_outbox_event` (V15/V16), same-transaction append, relay state machine with optimistic claim, manual retry, console endpoints, `OutboxDeliveryPort` pluggable sink (ADR 0012) |
+| Service split: `xs-app-console` / `xs-app-order` | Done: console (18088) owns control plane + outbox console; order (18087) owns its local outbox, scheduled relay and remote audit adapter. Two-process smoke verified on H2 and real PG (ADR 0012 / `HTTP_REMOTE_ADAPTER.md`) |
+| TraceId / MDC / observability | Done: framework-free `TraceContext` + `TraceIdFilter` (MDC, `X-Trace-Id` response header, sanitized inbound ids), `ApiResponse.traceId` auto-filled, both remote adapters and the outbox relay propagate/open the context, all nine assemblies log `trace=...` (ADR 0013) |
+| Console UI | Done: single-file static page served same-origin by `xs-app-console` at `/`, consuming runtime OpenAPI (tenants / audit / outbox / config / user) and displaying the trace id (ADR 0013). No `admin-ui` Java module, per ADR 0006 |
+| Control-plane production hardening | Done: `xs-app-console` `application-prod.yml` (JWT-verified APIs, public static UI), idempotent `PermissionPointSeeder` (7 global permission points, `SET LOCAL ROLE xs_console` on PG), traceId on hand-written 401/403 JSON, UI Bearer Token field, real boot-jar prod smoke (401 -> login -> 403 -> grant -> 200) (ADR 0014) |
+
+The framework is a **verified base plus control-plane domains, one real business domain, a transactional outbox, a working two-service split, end-to-end trace correlation, a static console UI and a production-hardened control plane**. Observability here means correlation only (no metrics / tracing exporters). The UI now takes a Bearer Token but has no built-in login page (the token is issued by the auth domain or externally); `xs-app-order` and the other standalone assemblies remain dev header mode. Treat the goal above as the target state and grow into it domain by domain.
+
+> **Delivery status (2026-12-02):** everything above is now pushed to `origin/main`; local and remote `main` are in sync. All eight feature commits are online with their original SHAs, joined to the upstream baseline `410f353` by a non-destructive `-s ours` merge commit — no history rewritten, no force push, no remote history lost. See `DELIVERY_STATUS.md` for the inventory, how the histories were connected and the transport notes.
+
+## Order of work
+
+1. Control plane complete: `tenant`, `auth`, `authorization`, `audit`, `config` and the JWT verification filter are done. Standalone services still use header mode; migrating them to JWT is part of step 3.
+2. Done: one real business domain (`order`) end to end using the same vertical-slice template, proving the base is reusable rather than console-specific (ADR 0011).
+3. Done: `AuditPort` remote adapter, transactional outbox, `xs-app-console` / `xs-app-order` split and real PostgreSQL verification (PG17.12; PG19 image still pending). Standalone services still use header mode — migrating them to JWT is part of step 4.
+4. Done: end-to-end TraceId/MDC correlation, cross-service propagation, a static console UI served by `xs-app-console`, and real dual-process verification (ADR 0013). Metrics / tracing exporters remain out of scope for this step.
+5. Done: control-plane production hardening — `xs-app-console` prod JWT profile, idempotent permission-point seeding, trace-aligned 401/403 JSON, public static UI with a Bearer Token field, and a real boot-jar end-to-end smoke (ADR 0014). A built-in UI login page and JWT migration for the remaining standalone services are still future work.
+
+Each step must keep `bash scripts/ci/verify.sh` green.
+
+## Decided calibers
+
+The five boundary-changing questions are now settled in `ADR 0006`:
+
+| # | 口径 | 决定 |
+|---|---|---|
+| 1 | 租户身份来源 | Dev: `X-Tenant-Id` header. Prod: JWT claim issued by the internal `auth` domain; external IdP federation later |
+| 2 | 控制台范围 | `tenant` / `user` / `auth` / `authorization` / `audit` / `config` only; registry, config distribution and gateway rules stay outside this repo |
+| 3 | 管理台 UI | Separate frontend consuming OpenAPI; no `admin-ui` module here (delivered as a static page served by `xs-app-console`, ADR 0013; hardened for production with a Bearer Token field in ADR 0014) |
+| 4 | 单体数据库拓扑 | One database, one schema, `st_` / `sv_` prefixes; no schema-per-domain |
+| 5 | 首个业务域 | `order` |
+
+Remote calls are HTTP/JSON only; gRPC was benchmarked and rejected in `ADR 0003`.
+
+See `ADR 0005` for the console/business module record, `MODULE_CATALOG.md` for the initial module inventory, and `CI_GATES.md` for the enforced gates.

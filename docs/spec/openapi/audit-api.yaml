@@ -1,0 +1,147 @@
+openapi: 3.1.0
+info:
+  title: Audit API
+  description: Contract for the append-only audit event log.
+  version: 1.0.0
+paths:
+  /api/v1/audit-events:
+    post:
+      tags: [Audit]
+      operationId: recordAuditEvent
+      summary: Append an audit event
+      description: Appends one immutable audit event to the control-plane log.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordAuditRequest'
+      responses:
+        '200':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventResponse'
+        '400':
+          description: Missing tenant context or invalid payload
+    get:
+      tags: [Audit]
+      operationId: queryAuditEvents
+      summary: Query audit events
+      description: Cross-tenant query with optional tenant, action and time-range filters.
+      parameters:
+        - name: tenantId
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: actionCode
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: from
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+        - name: to
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
+      responses:
+        '200':
+          description: Matched events
+        '400':
+          description: Invalid query parameters
+  /api/v1/audit-events/{auditEventId}:
+    get:
+      tags: [Audit]
+      operationId: getAuditEventById
+      summary: Get an audit event by id
+      description: Returns a single audit event by its identifier.
+      parameters:
+        - name: auditEventId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuditEventResponse'
+        '400':
+          description: Not found
+components:
+  schemas:
+    RecordAuditRequest:
+      type: object
+      required: [tenantId, actionCode]
+      properties:
+        tenantId:
+          type: string
+        actorId:
+          type: string
+        actorCode:
+          type: string
+        actorType:
+          type: string
+        actionCode:
+          type: string
+          maxLength: 64
+        targetType:
+          type: string
+        targetId:
+          type: string
+        outcomeCode:
+          type: string
+        detailJson:
+          type: string
+        sourceIp:
+          type: string
+    AuditEventView:
+      type: object
+      properties:
+        auditEventId:
+          type: string
+        auditEventCode:
+          type: string
+        tenantId:
+          type: string
+        actorId:
+          type: string
+        actorCode:
+          type: string
+        actorType:
+          type: string
+        actionCode:
+          type: string
+        targetType:
+          type: string
+        targetId:
+          type: string
+        outcomeCode:
+          type: string
+        detailJson:
+          type: string
+        sourceIp:
+          type: string
+        occurredAt:
+          type: string
+          format: date-time
+    AuditEventResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/AuditEventView'

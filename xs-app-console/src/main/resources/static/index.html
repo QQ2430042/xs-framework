@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xs-framework 控制面控制台</title>
+<style>
+  :root {
+    --bg: #0f141b; --panel: #171f2a; --panel-2: #1d2734; --line: #2b3849;
+    --text: #e6edf5; --muted: #8fa3ba; --accent: #4c9ffe; --accent-2: #2f6fbf;
+    --ok: #46c98b; --warn: #e3b341; --err: #f2666f; --chip: #243244;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+          "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  header {
+    padding: 20px 28px 16px; border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, #17222f, #0f141b);
+  }
+  h1 { margin: 0 0 4px; font-size: 20px; letter-spacing: .5px; }
+  .sub { color: var(--muted); font-size: 12px; }
+  .wrap { padding: 20px 28px 48px; max-width: 1600px; margin: 0 auto; }
+  .toolbar {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: end;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 14px 16px; margin-bottom: 14px;
+  }
+  .field { display: flex; flex-direction: column; gap: 5px; min-width: 190px; }
+  .field label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  input {
+    background: var(--panel-2); border: 1px solid var(--line); color: var(--text);
+    border-radius: 6px; padding: 7px 10px; font: inherit; outline: none; min-width: 0;
+  }
+  input:focus { border-color: var(--accent); }
+  button {
+    background: var(--accent-2); color: #fff; border: 1px solid var(--accent);
+    border-radius: 6px; padding: 7px 14px; font: inherit; cursor: pointer; white-space: nowrap;
+  }
+  button:hover { filter: brightness(1.15); }
+  button.ghost { background: transparent; color: var(--muted); border-color: var(--line); }
+  button.small { padding: 3px 9px; font-size: 12px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .statusbar {
+    display: flex; flex-wrap: wrap; gap: 18px; align-items: center;
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); padding: 10px 16px; margin-bottom: 18px;
+    font-size: 12px; color: var(--muted);
+  }
+  .statusbar strong { color: var(--text); font-weight: 600; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  .chip {
+    display: inline-block; padding: 1px 8px; border-radius: 20px;
+    background: var(--chip); color: var(--text); font-size: 11px;
+  }
+  .chip.ok { color: var(--ok); } .chip.warn { color: var(--warn); } .chip.err { color: var(--err); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--panel); border: 1px solid var(--line);
+    border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column;
+  }
+  .card > h2 {
+    margin: 0; padding: 12px 16px; font-size: 14px; font-weight: 600;
+    border-bottom: 1px solid var(--line); display: flex; justify-content: space-between;
+    align-items: center; gap: 10px;
+  }
+  .card > h2 .hint { font-size: 11px; color: var(--muted); font-weight: 400; }
+  .card .body { padding: 14px 16px; flex: 1; overflow: auto; }
+  .card .body.scroll { max-height: 330px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+  .row input { flex: 1; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--muted); font-weight: 500; white-space: nowrap; background: var(--panel-2); }
+  tbody tr:hover { background: #1b2735; }
+  td.mono { font-size: 11px; word-break: break-all; }
+  .empty { color: var(--muted); padding: 10px 0; font-size: 12px; }
+  .error { color: var(--err); font-size: 12px; padding: 8px 0; white-space: pre-wrap; }
+  .kv { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; font-size: 12px; }
+  .kv .k { color: var(--muted); }
+  details { margin-top: 8px; }
+  summary { cursor: pointer; color: var(--accent); font-size: 12px; }
+  footer { color: var(--muted); font-size: 11px; padding: 24px 28px; border-top: 1px solid var(--line); }
+  code { background: var(--chip); padding: 1px 5px; border-radius: 4px; font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>xs-framework 控制面控制台</h1>
+  <div class="sub" id="service-info">正在读取运行时 OpenAPI 契约…</div>
+</header>
+
+<div class="wrap">
+  <div class="toolbar">
+    <div class="field">
+      <label for="tenant">租户标识 X-Tenant-Id</label>
+      <input id="tenant" value="tenant-ui" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="trace">自定义 TraceId（留空则由服务端生成）</label>
+      <input id="trace" placeholder="例如 ui-trace-001" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="token">Bearer Token（生产 JWT 模式必填）</label>
+      <input id="token" placeholder="accessToken" autocomplete="off">
+    </div>
+    <button id="btn-refresh">刷新全部</button>
+    <button class="ghost" id="btn-clear-trace">清空 TraceId</button>
+  </div>
+
+  <div class="statusbar">
+    <span>最近请求：<strong id="last-request">—</strong></span>
+    <span>响应头 X-Trace-Id：<strong class="mono" id="last-header-trace">—</strong></span>
+    <span>响应体 traceId：<strong class="mono" id="last-body-trace">—</strong></span>
+    <span id="match-flag" class="chip">待请求</span>
+  </div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>服务与契约 <span class="hint">GET /v3/api-docs</span></h2>
+      <div class="body" id="meta-body"><div class="empty">加载中…</div></div>
+    </section>
+
+    <section class="card">
+      <h2>租户注册表 <span class="hint">GET /api/v1/tenants</span>
+        <button class="small" data-refresh="tenants">刷新</button></h2>
+      <div class="body">
+        <div class="row">
+          <input id="tenant-name" placeholder="tenantName（必填）">
+          <input id="tenant-desc" placeholder="description">
+          <button class="small" id="btn-create-tenant">创建</button>
+        </div>
+        <div id="tenants-table"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>审计事件 <span class="hint">GET /api/v1/audit-events?tenantId=…</span>
+        <button class="small" data-refresh="audit">刷新</button></h2>
+      <div class="body scroll" id="audit-table"></div>
+    </section>
+
+    <section class="card">
+      <h2>Outbox 事件 <span class="hint">GET /api/v1/outbox-events</span>
+        <button class="small" data-refresh="outbox">刷新</button></h2>
+      <div class="body scroll">
+        <div class="row">
+          <select id="outbox-status" style="background:var(--panel-2);border:1px solid var(--line);color:var(--text);border-radius:6px;padding:7px 10px;font:inherit">
+            <option value="">全部状态</option>
+            <option value="PENDING">PENDING</option>
+            <option value="PUBLISHED">PUBLISHED</option>
+            <option value="FAILED">FAILED</option>
+          </select>
+          <button class="small" id="btn-dispatch">执行 relay 投递</button>
+          <span class="sub" id="dispatch-result"></span>
+        </div>
+        <div id="outbox-table"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>配置项 <span class="hint">GET /api/v1/config-items</span>
+        <button class="small" data-refresh="config">刷新</button></h2>
+      <div class="body scroll" id="config-table"></div>
+    </section>
+
+    <section class="card">
+      <h2>用户查询 <span class="hint">GET /api/v1/users/{userId}</span></h2>
+      <div class="body">
+        <div class="row">
+          <input id="user-id" placeholder="userId（UUID）">
+          <button class="small" id="btn-get-user">查询</button>
+        </div>
+        <div id="user-detail"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<footer>
+  同一 JSON 响应体与 <code>X-Trace-Id</code> 响应头携带链路标识（ADR 0013）；控制台由
+  <code>xs-app-console</code> 同源托管，直接消费运行时 OpenAPI，无独立前端构建产物。
+  生产环境请切换 JWT 模式、在上方填入 Bearer Token，并通过权限点 seeding 与角色绑定授予访问权限。
+</footer>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (v) => v == null ? '' : String(v);
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text !== undefined) n.textContent = esc(text);
+  return n;
+}
+
+function showTrace(traceHeader, bodyTrace, httpStatus, path) {
+  $('last-request').textContent = path + ' → HTTP ' + httpStatus;
+  $('last-header-trace').textContent = traceHeader || '—';
+  $('last-body-trace').textContent = bodyTrace || '—';
+  const flag = $('match-flag');
+  if (traceHeader && bodyTrace && traceHeader === bodyTrace) {
+    flag.textContent = 'traceId 一致'; flag.className = 'chip ok';
+  } else if (traceHeader || bodyTrace) {
+    flag.textContent = 'traceId 不一致'; flag.className = 'chip err';
+  } else {
+    flag.textContent = '无 traceId'; flag.className = 'chip warn';
+  }
+}
+
+async function api(path, opts) {
+  const o = opts || {};
+  const headers = Object.assign({ Accept: 'application/json' }, o.headers || {});
+  const tenant = $('tenant').value.trim();
+  const trace = $('trace').value.trim();
+  if (tenant) headers['X-Tenant-Id'] = tenant;
+  if (trace) headers['X-Trace-Id'] = trace;
+  const token = $('token').value.trim();
+  if (token) headers['Authorization'] = 'Bearer ' + token;
+  if (o.body !== undefined) headers['Content-Type'] = 'application/json';
+
+  const res = await fetch(path, {
+    method: o.method || 'GET',
+    headers,
+    body: o.body === undefined ? undefined : JSON.stringify(o.body)
+  });
+  const headerTrace = res.headers.get('X-Trace-Id');
+  let payload = null;
+  try { payload = await res.json(); } catch (ignored) { /* non-JSON response */ }
+  showTrace(headerTrace, payload && payload.traceId, res.status, (o.method || 'GET') + ' ' + path);
+
+  if (!res.ok) {
+    const msg = payload ? (payload.message || payload.code) : res.statusText;
+    throw new Error('HTTP ' + res.status + ' — ' + msg);
+  }
+  if (payload && payload.code !== undefined && payload.code !== '0') {
+    throw new Error(payload.code + ' — ' + (payload.message || ''));
+  }
+  return payload;
+}
+
+function renderTable(host, columns, rows, cellRenderers) {
+  host.replaceChildren();
+  if (!rows || rows.length === 0) {
+    host.append(el('div', 'empty', '暂无数据'));
+    return;
+  }
+  const table = el('table');
+  const thead = el('thead');
+  const hr = el('tr');
+  columns.forEach((c) => hr.append(el('th', null, c.label)));
+  thead.append(hr); table.append(thead);
+  const tbody = el('tbody');
+  rows.forEach((row) => {
+    const tr = el('tr');
+    columns.forEach((c) => {
+      const td = el('td', c.mono ? 'mono' : null);
+      const renderer = cellRenderers && cellRenderers[c.key];
+      if (renderer) { renderer(td, row); }
+      else { td.textContent = esc(c.get ? c.get(row) : row[c.key]); }
+      tr.append(td);
+    });
+    tbody.append(tr);
+  });
+  table.append(tbody); host.append(table);
+}
+
+function renderError(host, err) {
+  host.replaceChildren(el('div', 'error', '请求失败：' + err.message));
+}
+
+function statusChip(td, value) {
+  const s = esc(value);
+  const kind = s === 'PUBLISHED' ? 'ok' : s === 'FAILED' ? 'err' : s === 'PENDING' ? 'warn' : '';
+  td.append(el('span', 'chip ' + kind, s || '—'));
+}
+
+function shortTime(v) { return v ? esc(v).replace('T', ' ').slice(0, 19) : '—'; }
+
+async function loadMeta() {
+  const host = $('meta-body');
+  try {
+    const doc = await fetch('/v3/api-docs').then((r) => r.json());
+    const info = doc.info || {};
+    $('service-info').textContent =
+      (info.title || 'xs-framework') + ' · ' + (info.version || '—') +
+      ' · ' + Object.keys(doc.paths || {}).length + ' 个路径';
+    const kv = el('div', 'kv');
+    [
+      ['服务', info.title || '—'], ['版本', info.version || '—'],
+      ['OpenAPI', doc.openapi || '—'], ['路径数', Object.keys(doc.paths || {}).length],
+      ['Tags', (doc.tags || []).map((t) => t.name).join(', ') || '—']
+    ].forEach(([k, v]) => { kv.append(el('div', 'k', k), el('div', null, v)); });
+    host.replaceChildren(kv);
+    const d = el('details');
+    d.append(el('summary', null, '查看全部 ' + Object.keys(doc.paths || {}).length + ' 个路径'));
+    const list = el('div', 'mono');
+    Object.keys(doc.paths || {}).sort().forEach((p) => {
+      const methods = Object.keys(doc.paths[p]).join(', ').toUpperCase();
+      const line = el('div', null, methods.padEnd(22) + ' ' + p);
+      line.style.fontSize = '11px'; line.style.padding = '2px 0';
+      list.append(line);
+    });
+    d.append(list); host.append(d);
+  } catch (e) { renderError(host, e); }
+}
+
+async function loadTenants() {
+  const host = $('tenants-table');
+  try {
+    const payload = await api('/api/v1/tenants');
+    renderTable(host, [
+      { label: 'tenantId', key: 'tenantId', mono: true },
+      { label: 'tenantCode', key: 'tenantCode' },
+      { label: '名称', key: 'tenantName' },
+      { label: '状态', key: 'status' },
+      { label: '描述', key: 'description' }
+    ], payload.data, { status: statusChip });
+  } catch (e) { renderError(host, e); }
+}
+
+async function loadAudit() {
+  const host = $('audit-table');
+  const tenant = $('tenant').value.trim();
+  const q = tenant ? '?tenantId=' + encodeURIComponent(tenant) : '';
+  try {
+    const payload = await api('/api/v1/audit-events' + q);
+    renderTable(host, [
+      { label: '事件编码', key: 'auditEventCode' },
+      { label: '动作', key: 'actionCode' },
+      { label: '目标', key: 'targetId', mono: true },
+      { label: '结果', key: 'outcomeCode' },
+      { label: '时间', key: 'occurredAt', get: shortTime }
+    ], payload.data);
+  } catch (e) { renderError(host, e); }
+}
+
+async function retryOutbox(id) {
+  try {
+    await api('/api/v1/outbox-events/' + encodeURIComponent(id) + '/retry', { method: 'POST' });
+    $('dispatch-result').textContent = '已重投 ' + id.slice(0, 8);
+    await loadOutbox();
+  } catch (e) { $('dispatch-result').textContent = '重投失败：' + e.message; }
+}
+
+async function loadOutbox() {
+  const host = $('outbox-table');
+  const status = $('outbox-status').value;
+  const q = status ? '?deliveryStatusCode=' + encodeURIComponent(status) : '';
+  try {
+    const payload = await api('/api/v1/outbox-events' + q);
+    renderTable(host, [
+      { label: '事件编码', key: 'outboxEventCode' },
+      { label: '事件类型', key: 'eventTypeCode' },
+      { label: '聚合', key: 'aggregateTypeCode' },
+      { label: '状态', key: 'deliveryStatusCode' },
+      { label: '尝试', key: 'deliveryAttemptCount' },
+      { label: '操作', key: 'outboxEventId' }
+    ], payload.data, {
+      deliveryStatusCode: statusChip,
+      outboxEventId: (td, row) => {
+        if (row.deliveryStatusCode === 'FAILED') {
+          const b = el('button', 'small', '重投');
+          b.addEventListener('click', () => retryOutbox(row.outboxEventId));
+          td.append(b);
+        } else { td.textContent = '—'; }
+      }
+    });
+  } catch (e) { renderError(host, e); }
+}
+
+async function loadConfig() {
+  const host = $('config-table');
+  try {
+    const payload = await api('/api/v1/config-items');
+    renderTable(host, [
+      { label: 'configKey', key: 'configKey' },
+      { label: '值', key: 'configValue', mono: true },
+      { label: '类型', key: 'configType' },
+      { label: '状态', key: 'configStatus' }
+    ], payload.data);
+  } catch (e) { renderError(host, e); }
+}
+
+async function getUser() {
+  const host = $('user-detail');
+  const id = $('user-id').value.trim();
+  if (!id) { host.replaceChildren(el('div', 'empty', '请输入 userId')); return; }
+  try {
+    const payload = await api('/api/v1/users/' + encodeURIComponent(id));
+    const kv = el('div', 'kv');
+    const d = payload.data || {};
+    Object.keys(d).forEach((k) => {
+      kv.append(el('div', 'k', k), el('div', 'mono', typeof d[k] === 'object' ? JSON.stringify(d[k]) : d[k]));
+    });
+    host.replaceChildren(kv);
+  } catch (e) { renderError(host, e); }
+}
+
+const LOADERS = {
+  tenants: loadTenants, audit: loadAudit, outbox: loadOutbox, config: loadConfig
+};
+
+async function refreshAll() {
+  const btn = $('btn-refresh');
+  btn.disabled = true; btn.textContent = '刷新中…';
+  try {
+    await Promise.allSettled([loadMeta(), loadTenants(), loadAudit(), loadOutbox(), loadConfig()]);
+  } finally {
+    btn.disabled = false; btn.textContent = '刷新全部';
+  }
+}
+
+$('btn-refresh').addEventListener('click', refreshAll);
+$('btn-clear-trace').addEventListener('click', () => { $('trace').value = ''; });
+$('btn-create-tenant').addEventListener('click', async () => {
+  const name = $('tenant-name').value.trim();
+  if (!name) { return; }
+  try {
+    await api('/api/v1/tenants', {
+      method: 'POST',
+      body: { tenantName: name, description: $('tenant-desc').value.trim() }
+    });
+    $('tenant-name').value = ''; $('tenant-desc').value = '';
+    await loadTenants();
+  } catch (e) { window.alert('创建租户失败：' + e.message); }
+});
+$('btn-dispatch').addEventListener('click', async () => {
+  const out = $('dispatch-result');
+  try {
+    const payload = await api('/api/v1/outbox-events/dispatch', { method: 'POST' });
+    const d = payload.data || {};
+    out.textContent = 'claimed=' + d.claimedCount + ' published=' + d.publishedCount +
+      ' retried=' + d.retriedCount + ' failed=' + d.failedCount;
+    await loadOutbox();
+  } catch (e) { out.textContent = '投递失败：' + e.message; }
+});
+$('btn-get-user').addEventListener('click', getUser);
+$('outbox-status').addEventListener('change', loadOutbox);
+document.querySelectorAll('[data-refresh]').forEach((b) => {
+  b.addEventListener('click', () => LOADERS[b.getAttribute('data-refresh')]());
+});
+$('tenant').addEventListener('change', () => { loadAudit(); loadOutbox(); loadConfig(); });
+refreshAll();
+</script>
+</body>
+</html>

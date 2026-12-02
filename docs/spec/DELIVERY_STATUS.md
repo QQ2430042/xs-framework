@@ -1,0 +1,72 @@
+# 交付与 Git 同步状态（Delivery Status）
+
+- 最后核对：2026-12-02
+- 结论：**全部开发成果已推送到 `origin/main`。** 远程 `main` 与本地 `main` 保持同步（当前 sha 一律以 `git rev-parse main` 为准）；8 个功能域 commit、历史连接 merge `f6c20c5` 与远程基线 `410f353` 的完整历史均在线。
+- 本文是「交付状态 / 历史如何接通 / 推送通道注意事项」的单一事实来源。功能能力本身见 `VISION.md` 与各 ADR。
+
+## 1. 仓库与同步事实
+
+| 项 | 值 | 来源 |
+|---|---|---|
+| origin | `https://github.com/QQ2430042/xs-framework.git` | `git remote -v` |
+| 默认分支 / 本地分支 | `main` / `main`（已由 `master` 改名对齐） | `git branch -vv` |
+| upstream | `origin/main`（已配置） | `git status -sb` |
+| 远程 `main` HEAD | 与本地 `main` 一致，当前 sha 以 `git rev-parse main` 为准；本轮同步的历史连接点为 `f6c20c5`，其后另有文档状态刷新提交 | 远程 refs + `git rev-parse main` |
+| 推送前远程 HEAD | `410f3538…`（`XX`，2026-11-26，user/tenant 两域基线，22 个根条目） | GitHub API `branches/main` |
+| 历史连接点 | merge commit `f6c20c5`，parents = `fe6f1f6`（本地功能链）+ `410f353`（远程基线） | `git log --graph` |
+| 推送前备份 | `backup/pre-push-master` → `fe6f1f6` | `git branch` |
+| 推送方式 | fast-forward，非 force；服务端返回 `unpack ok` / `ok refs/heads/main` | receive-pack 响应 |
+
+## 2. 已推送的功能代码清单（8 个功能域）
+
+| # | Commit | 日期 | 功能域 / ADR | 主要交付 | 规模 |
+|---|---|---|---|---|---|
+| 1 | `1a105ca` | 12-01 | auth 认证域（ADR 0007） | `xs-api-auth` / `xs-module-auth` / `xs-app-auth`；PBKDF2、HS256 JWT、refresh rotation + replay 检测、登出吊销（`REQUIRES_NEW`）、`kid` 轮转、Flyway V5/V6 | 44 files / +2344 |
+| 2 | `824176b` | 12-01 | audit + config 控制面域（ADR 0008） | `st_audit_event`（append-only, GlobalEntity）、`st_config_item`（租户私有）、4 个 api/module、2 个 app 装配、Flyway V7–V10、写路径审计埋点 | 58 files / +2639 |
+| 3 | `4f97677` | 12-01 | JWT 验签过滤器 + 生产租户上下文（ADR 0009） | `JwtTenantFilter`、`allow-header=false` 时从 `tid` claim 建 `TenantContext`、prod profile | 6 files / +331 |
+| 4 | `66c1941` | 12-01 | authorization / RBAC（ADR 0010） | 完整 RBAC 四表（V11/V12）、`@RequirePermission` + 拦截器、annotated 端点 deny-by-default | 51 files / +2146 |
+| 5 | `b404fa9` | 12-01 | order 首个业务域（ADR 0011） | `st_order` + `st_order_item`（V13/V14）、金额汇总、`CREATED → PAID/CANCELLED`、双装配 | 36 files / +1864 |
+| 6 | `1af0f66` | 12-02 | outbox + 远程适配器 + 服务拆分（ADR 0012） | `xs-starter-outbox` / `xs-api-outbox` / `xs-adapter-audit-http` / `xs-app-console`、V15/V16 + sentinel RLS policy、状态机与 relay、`xs-app-order` remote 模式、九装配部署脚本、真实 PG17.12 六路径验证 | 70 files / +5790 / −215 |
+| 7 | `81631e5` | 12-02 | observability + 控制台 UI（ADR 0013） | `TraceContext` / `TraceIdFilter` / MDC / `ApiResponse.traceId` / 跨服务传播 / relay 显式上下文 / 九装配日志 pattern / 同源静态 UI | 29 files / +1111 / −24 |
+| 8 | `dfd6192` | 12-02 | 控制面生产化（ADR 0014） | console `application-prod.yml`、`PermissionPointSeeder`（7 权限点幂等 seed）、401/403 JSON 补 `traceId`、静态 UI JWT 白名单 + Bearer Token 输入 | 14 files / +427 / −17 |
+
+合计 8 个功能 commit：**308 files changed（含跨 commit 重复文件）、+16652 / −304**（按各 commit shortstat 累加）。相对基线的净差异为 **228 files / +16751 / −403**，工作树 314 个 tracked 文件、19 个新增顶层模块目录（`xs-api-{auth,audit,config,authz,order,outbox}`、`xs-module-*`、`xs-app-*`、`xs-adapter-audit-http`、`xs-starter-outbox`）。
+
+**同时在线的还有**：基线导入 `e57bd0d`、交付状态初版文档提交 `fe6f1f6`、历史连接 merge `f6c20c5`、以及本次状态刷新提交。上述 8 个功能 commit 的 sha 在推送后**完全不变**——接通历史采用 `-s ours` merge 而非 rebase，没有改写任何提交。
+
+## 3. 历史是如何接通的
+
+- 本地原为 `git init` 从 `codeload.github.com/.../main` 快照重建的**孤立根提交** `e57bd0d`，与远程 `410f353` **无共同祖先**；这不是「落后 N 个提交」，而是两棵独立历史树。
+- 树比对：`git diff --name-only e57bd0d origin/main` = **0 个差异文件**（两棵树各 120 文件，完全一致）——远程基线内容已完整包含在本地。
+- 直接 `git merge --allow-unrelated-histories` 会产生 **17 个 `add/add` 冲突**（`README.md`、`pom.xml`、各 ADR/spec/脚本）：无共同祖先时 Git 把「本地已演进的文件」与「远程旧基线同名文件」都当作双方新增。
+- 采用 **`git merge -s ours --allow-unrelated-histories`**：只把 `410f353` 接为第二 parent，工作树 100% 保留本地内容；`git diff --quiet backup/pre-push-master HEAD` 验证合并前后工作树零变化。
+- 结果：不改写任何本地 commit sha、不丢失远程 `410f353` 历史、push 为 fast-forward（**非 force**）。本地分支由 `master` 改名为 `main` 并跟踪 `origin/main`。
+
+## 4. 推送通道说明（本沙箱环境特定，供复现）
+
+- `git fetch` / `git ls-remote` / `git push` 经此代理时**间歇性返回 502**，写端点 `git-receive-pack` 尤其频繁；`api.github.com` 与 `github.com` 的 curl 访问则可用。
+- 实际生效的做法：
+  - git 客户端加 `-c http.userAgent=curl/8.5.0`（默认 `git/2.x` UA 会被代理挂起；**不要**叠加 `http.version=HTTP/1.1`，会触发 502）。
+  - 认证区分：REST API 用 `Authorization: Bearer <PAT>`；**git 端点必须用 Basic** `x-access-token:<PAT>`，否则返回 `401 invalid credentials`。
+  - 最终写入：`git pack-objects --stdout --revs` 生成 pack（本次 245604 字节），curl 以 `Content-Type: application/x-git-receive-pack-request` POST 到 `/git-receive-pack`，服务端返回 `unpack ok` / `ok refs/heads/main`。
+- 以上仅为传输层绕行，**不改变仓库内容**；常规网络下直接 `git push origin main` 即可。
+- 本次使用的 PAT 曾在会话中明文出现，且 scope 过大（含 `delete_repo`、`admin:*`），**应尽快 revoke 并改用最小权限 token 或 SSH key**。任何凭据都不应写入 `.git/config` 或提交进仓库（已核查 `.git/config` 无残留）。
+
+## 5. 验证结果
+
+- 远程 refs：两次推送后 `HEAD` 与 `refs/heads/main` 均与当时的本地 `main` 一致（最终复核 `989fb3f…`）；当前值以 `git rev-parse main` 为准。
+- 工作树：`git diff --quiet` 确认推送前后内容零变化。
+- 本地 CI：`bash scripts/ci/verify.sh` **8/8 全绿**（56 tests 0 失败、G06 `8 specs / 28 paths / 36 operations`、G07 零漂移、W02 clean）；推送不改代码，门禁结果保持有效。
+- 网页可核对：19 个新模块目录、ADR 0007–0014、`docs/spec/DELIVERY_STATUS.md` 均已出现。
+
+## 6. 与其他设计文档的关系
+
+- `VISION.md` — 功能能力状态总表（本文只补「交付/同步状态」这一维度）。
+- `README.md` — 入口处给出同步状态与本文链接。
+- `CI_GATES.md` — 门禁规则；推送成功与否不改变 G01–G07 / W02 的定义。
+- `DEPLOYMENT.md` / 各 ADR — 描述功能本身，不描述 git 同步状态。
+
+## 7. 状态变更记录
+
+- 2026-12-02 早间：本文初版记录「全部未推送，8 个功能 commit 仅在本地 `master`」，并列出阻塞原因与推送前的历史处理方案。
+- 2026-12-02 中午：取得有效 PAT，接通孤立历史、分支改名 `main`、推送成功；本文改为「已推送」。后续以 `git log --oneline` 与 `git status -sb` 为准核对同步状态。

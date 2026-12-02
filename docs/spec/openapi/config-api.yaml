@@ -1,0 +1,141 @@
+openapi: 3.1.0
+info:
+  title: Config API
+  description: Contract for tenant-scoped configuration items.
+  version: 1.0.0
+paths:
+  /api/v1/config-items:
+    get:
+      tags: [Config]
+      operationId: listConfigItems
+      summary: List active config items
+      description: Lists all active configuration items in the current tenant.
+      responses:
+        '200':
+          description: Listed
+        '400':
+          description: Missing tenant context
+    post:
+      tags: [Config]
+      operationId: createConfigItem
+      summary: Create a config item
+      description: Creates a new tenant-scoped configuration item.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertConfigRequest'
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigResponse'
+        '400':
+          description: Key conflict or missing tenant context
+  /api/v1/config-items/resolve:
+    get:
+      tags: [Config]
+      operationId: getConfigItem
+      summary: Resolve a config value by key
+      description: Returns the active configuration for the given key in the current tenant, or null.
+      parameters:
+        - name: configKey
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Resolved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigResponse'
+        '400':
+          description: Missing tenant context
+  /api/v1/config-items/{configItemId}:
+    put:
+      tags: [Config]
+      operationId: updateConfigItem
+      summary: Update a config item
+      description: Creates or updates the configuration item identified by the key in the body.
+      parameters:
+        - name: configItemId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpsertConfigRequest'
+      responses:
+        '200':
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConfigResponse'
+        '400':
+          description: Missing tenant context or invalid payload
+  /api/v1/config-items/{configItemId}/disable:
+    patch:
+      tags: [Config]
+      operationId: disableConfigItem
+      summary: Disable a config item
+      description: Marks a configuration item as DISABLED so it is excluded from resolution.
+      parameters:
+        - name: configItemId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Disabled
+        '400':
+          description: Not found
+components:
+  schemas:
+    UpsertConfigRequest:
+      type: object
+      required: [configKey]
+      properties:
+        configKey:
+          type: string
+          maxLength: 128
+        configValue:
+          type: string
+        configType:
+          type: string
+    ConfigView:
+      type: object
+      properties:
+        configItemId:
+          type: string
+        configItemCode:
+          type: string
+        tenantId:
+          type: string
+        configKey:
+          type: string
+        configValue:
+          type: string
+        configType:
+          type: string
+        configStatus:
+          type: string
+    ConfigResponse:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: '#/components/schemas/ConfigView'
