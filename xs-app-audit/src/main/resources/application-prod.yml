@@ -1,0 +1,11 @@
+# Production security posture for the standalone audit service (ADR 0016, FP4).
+# Tenant identity comes from a verified JWT; the DB-free verification beans are
+# registered by AuditProductionSecurityConfiguration (gated on allow-header=false).
+# No RBAC interceptor: audit ingest endpoints carry no @RequirePermission.
+#
+# rls-enabled is deliberately NOT set: on real PostgreSQL it comes from application-pg.yml.
+xs:
+  tenant:
+    allow-header: false
+  auth:
+    signing-keys: ${XS_AUTH_KEYS:}

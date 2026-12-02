@@ -170,6 +170,8 @@ com.xsframework:xs-app-audit:jar:0.1.0-SNAPSHOT
 |           |  \- org.antlr:antlr4-runtime:jar:4.13.2:compile
 |           \- org.springframework:spring-aspects:jar:7.1.0:compile
 |              \- org.aspectj:aspectjweaver:jar:1.9.27:compile
++- com.xsframework:xs-module-auth:jar:0.1.0-SNAPSHOT:compile
+|  \- com.xsframework:xs-api-auth:jar:0.1.0-SNAPSHOT:compile
 +- org.springframework.boot:spring-boot-starter-flyway:jar:4.2.0:compile
 |  +- org.springframework.boot:spring-boot-starter:jar:4.2.0:compile
 |  |  +- org.springframework.boot:spring-boot-starter-logging:jar:4.2.0:compile
@@ -368,6 +370,8 @@ com.xsframework:xs-app-authz:jar:0.1.0-SNAPSHOT
 |           |  \- org.antlr:antlr4-runtime:jar:4.13.2:compile
 |           \- org.springframework:spring-aspects:jar:7.1.0:compile
 |              \- org.aspectj:aspectjweaver:jar:1.9.27:compile
++- com.xsframework:xs-module-auth:jar:0.1.0-SNAPSHOT:compile
+|  \- com.xsframework:xs-api-audit:jar:0.1.0-SNAPSHOT:compile
 +- org.springframework.boot:spring-boot-starter-flyway:jar:4.2.0:compile
 |  +- org.springframework.boot:spring-boot-starter:jar:4.2.0:compile
 |  |  +- org.springframework.boot:spring-boot-starter-logging:jar:4.2.0:compile
@@ -466,6 +470,9 @@ com.xsframework:xs-app-config:jar:0.1.0-SNAPSHOT
 |           |  \- org.antlr:antlr4-runtime:jar:4.13.2:compile
 |           \- org.springframework:spring-aspects:jar:7.1.0:compile
 |              \- org.aspectj:aspectjweaver:jar:1.9.27:compile
++- com.xsframework:xs-module-auth:jar:0.1.0-SNAPSHOT:compile
+|  +- com.xsframework:xs-api-audit:jar:0.1.0-SNAPSHOT:compile
+|  \- com.xsframework:xs-api-auth:jar:0.1.0-SNAPSHOT:compile
 +- org.springframework.boot:spring-boot-starter-flyway:jar:4.2.0:compile
 |  +- org.springframework.boot:spring-boot-starter:jar:4.2.0:compile
 |  |  +- org.springframework.boot:spring-boot-starter-logging:jar:4.2.0:compile
@@ -894,6 +901,8 @@ com.xsframework:xs-app-tenant:jar:0.1.0-SNAPSHOT
 |           |  \- org.antlr:antlr4-runtime:jar:4.13.2:compile
 |           \- org.springframework:spring-aspects:jar:7.1.0:compile
 |              \- org.aspectj:aspectjweaver:jar:1.9.27:compile
++- com.xsframework:xs-module-auth:jar:0.1.0-SNAPSHOT:compile
+|  \- com.xsframework:xs-api-auth:jar:0.1.0-SNAPSHOT:compile
 +- org.springframework.boot:spring-boot-starter-flyway:jar:4.2.0:compile
 |  +- org.springframework.boot:spring-boot-starter:jar:4.2.0:compile
 |  |  +- org.springframework.boot:spring-boot-starter-logging:jar:4.2.0:compile
@@ -999,6 +1008,9 @@ com.xsframework:xs-app-user:jar:0.1.0-SNAPSHOT
 |        \- org.springframework:spring-webmvc:jar:7.1.0:compile
 |           +- org.springframework:spring-aop:jar:7.1.0:compile
 |           \- org.springframework:spring-expression:jar:7.1.0:compile
++- com.xsframework:xs-module-auth:jar:0.1.0-SNAPSHOT:compile
+|  \- com.xsframework:xs-api-auth:jar:0.1.0-SNAPSHOT:compile
++- com.xsframework:xs-module-authz:jar:0.1.0-SNAPSHOT:compile
 +- org.springframework.boot:spring-boot-starter-flyway:jar:4.2.0:compile
 |  +- org.springframework.boot:spring-boot-starter:jar:4.2.0:compile
 |  |  +- org.springframework.boot:spring-boot-starter-logging:jar:4.2.0:compile

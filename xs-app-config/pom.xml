@@ -17,6 +17,12 @@
       <groupId>com.xsframework</groupId>
       <artifactId>xs-module-config</artifactId>
     </dependency>
+    <!-- ADR 0016 FP4: JWT verification beans as a library only; no component-scan of
+         module.auth. Minimal DB-free set registered explicitly in the security config. -->
+    <dependency>
+      <groupId>com.xsframework</groupId>
+      <artifactId>xs-module-auth</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-flyway</artifactId>
