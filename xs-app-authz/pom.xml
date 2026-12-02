@@ -17,6 +17,13 @@
       <groupId>com.xsframework</groupId>
       <artifactId>xs-module-authz</artifactId>
     </dependency>
+    <!-- ADR 0016 FP2: JWT verification beans (JwtSigner/SigningKeyProvider/JwtTenantFilter)
+         live in module-auth. Added as a library dependency only; the assembly does NOT
+         component-scan module.auth, and registers the minimal DB-free set explicitly. -->
+    <dependency>
+      <groupId>com.xsframework</groupId>
+      <artifactId>xs-module-auth</artifactId>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-flyway</artifactId>

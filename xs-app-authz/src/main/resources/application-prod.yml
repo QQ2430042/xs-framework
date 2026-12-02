@@ -1,0 +1,16 @@
+# Production security posture for the standalone authorization service (ADR 0016, FP2).
+# Tenant identity comes from a verified JWT; the three DB-free verification beans are
+# registered by AuthzProductionSecurityConfiguration (gated on allow-header=false).
+#
+# xs.authz.enforcement is intentionally left unset: the authz service owns the RBAC
+# tables, so AuthorizationInterceptor uses its 'local' default and checks AuthzPort in
+# real time. Setting the key here could override the control plane when profiles are
+# combined on a shared test classpath.
+#
+# rls-enabled is deliberately NOT set here: on real PostgreSQL it comes from
+# application-pg.yml. Enabling it here would wrap the H2 datasource in TenantRlsDataSource.
+xs:
+  tenant:
+    allow-header: false
+  auth:
+    signing-keys: ${XS_AUTH_KEYS:}
