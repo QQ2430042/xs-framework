@@ -57,6 +57,14 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-flyway</artifactId>
     </dependency>
+    <!-- Flyway 12 splits database support out of flyway-core (ADR 0018 / W04).
+         Without this module a real PostgreSQL connection fails with
+         "Unsupported Database: PostgreSQL 17.x" during migration. -->
+    <dependency>
+      <groupId>org.flywaydb</groupId>
+      <artifactId>flyway-database-postgresql</artifactId>
+      <scope>runtime</scope>
+    </dependency>
     <dependency>
       <groupId>org.postgresql</groupId>
       <artifactId>postgresql</artifactId>
