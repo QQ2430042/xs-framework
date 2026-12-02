@@ -53,7 +53,7 @@ Version: 1.0.0
 | W01 | `requireUpperBoundDeps` | 关闭 | Boot 4.2 BOM 有意把 Jackson 3.1.8 / jackson-annotations 2.21 钉在 springdoc 请求版本之下；手工覆盖会违反版本纪律。待五步依赖核查出具结论后再开启 |
 | W02 | Secret scan / gitleaks | 已接入观察模式（2026-11-25） | 正则扫描已进 `verify.sh` 但只报告不阻断；仓库接入远端并运行一周零误报后，用 `STRICT_SECRETS=true` 转阻断 |
 | W03 | OWASP dependency-check | 未接入 | 建立 NVD 数据源与误报豁免流程后转阻断 |
-| W04 | PostgreSQL RLS 六路径隔离测试 | 已在真实 PostgreSQL 17.12 实测五条路径（2026-12-02）：V1–V16 全量迁移 14 表 / 15 policy；REST、JPQL、native query、JdbcClient、batch job 通过；cache 路径待 observability 阶段；PG19 镜像仍不可用，未复测 | 有稳定 PG19 环境、六条路径（含 cache）全部通过并固化为自动化用例后转阻断 |
+| W04 | PostgreSQL RLS 六路径隔离测试 | 六条路径均已有实现与验证：真实 PostgreSQL 17.12 实测五条（2026-12-02，V1–V16 迁移 14 表 / 15 policy，REST/JPQL/native/JdbcClient/batch job 通过）；cache 路径由 `xs-starter-cache` 的 `TenantAwareKeyGenerator` 实现并通过 6 个自动化用例验证（2026-12-03，ADR 0017）。PG19 镜像仍不可用，未复测 | 有稳定 PG19 环境、六条路径全部在 PG19 上固化自动化用例后转阻断 |
 | W05 | Docker 镜像构建与启动冒烟 | 未接入 | 镜像产物纳入发布流程时转阻断 |
 | W06 | 运行时 OpenAPI 也跑 Spectral | 已升级为 G05（2026-11-25） | 已满足：运行时契约补齐 description/4xx/参数描述后纳入强门禁 |
 
@@ -76,7 +76,7 @@ Version: 1.0.0
 | native / JdbcClient 路径 | 普通角色 `xs_tenant_app` 在 `app.tenant_id=tenant-a` / `tenant-b` 下各只看到本租户 1 行 outbox |
 | WITH CHECK | `tenant-a` 连接写入 `tenant_id=tenant-b` 被 RLS 拒绝（`new row violates row-level security policy`） |
 | batch job 路径 | relay 在 sentinel (`__none__`) 上下文发现全部 3 个待投递租户，`claimedCount=3 / publishedCount=3`；显式 `tenant_id` 谓词仍只返回单租户 |
-| cache 路径 | 未实现（待 observability 阶段） |
+| cache 路径 | 已实现并验证（2026-12-03，ADR 0017）：`xs-starter-cache` 的 `TenantAwareKeyGenerator` 把 `TenantContext.require()` 拼进 key（`tenantId|SimpleKey[...]`），无租户 fail-fast；6 个 `TenantCacheIsolationTest` 用例经 Spring Cache + Caffeine 验证同租户命中、跨租户不串值、切回原租户取回自身值、缺上下文抛 `TENANT_REQUIRED`；monolith 真实 boot jar 双 profile 冒烟 `CACHE_PROD_SMOKE_OK` |
 
 关键修正：V16 最初写了 `FOR SELECT TO xs_console USING (true)` 的跨租户发现策略，但 #14 的拓扑里 relay 跑在**业务服务**，其 login 不能持有 `xs_console` 角色（该角色连带放开全局租户 / 密钥 / 权限字典表）。改为仅当 `current_setting('app.tenant_id', true) = '__none__'`（即 `TenantIdResolver.SENTINEL`，无请求租户上下文）时生效的只读策略；`OutboxRelay.dispatch` 显式用 `TenantContext.call("__none__", ...)` 包住发现查询。修正前真实 PG 上 `claimedCount=1`（被请求租户收窄），修正后 `claimedCount=3`。
 

@@ -84,6 +84,7 @@ bash scripts/deploy/stop.sh all                      # 清理全部九种装配
 - PID 写在 `.tools/deploy/<mode>.pid`，日志在 `.tools/deploy/<mode>.log`。
 - `start.sh` 等待 `/v3/api-docs` 就绪（最多 60 秒）才返回，避免"启动即调用"的竞态。
 - 端口可用环境变量覆盖：`MONOLITH_PORT` / `USER_PORT` / `TENANT_PORT` / `AUTH_PORT` / `AUDIT_PORT` / `CONFIG_PORT` / `AUTHZ_PORT` / `ORDER_PORT` / `CONSOLE_PORT`。
+- 租户感知缓存（ADR 0017）：`XS_CACHE_ENABLED=true` 开启 monolith 的 Caffeine 缓存（默认关闭）。开启后所有 `@Cacheable` 由 `TenantAwareKeyGenerator` 按 `tenantId` 隔离，无租户上下文调用抛 `TENANT_REQUIRED`；后台任务（如 relay discovery）不要使用 `@Cacheable`。
 - `start.sh` 的第二个参数只识别 `--profile pg`；要传任意 Spring 参数（如 remote 模式开关），直接运行 boot jar（第 7 节）。
 
 ### 4.3 冒烟验证
@@ -208,7 +209,7 @@ bash scripts/deploy/start.sh monolith --profile pg
 
 `st_tenant` 等控制面全局表不受租户 RLS 限制（ADR 0006）；`xs_console` 角色用于全局表访问与 relay 的 sentinel 跨租户发现，部署时需把该角色授予管理台登录角色。
 
-**真实 PG 验证结果**：PostgreSQL 17.12 上 V1–V16 全量迁移成功（14 张表 / 15 条 policy），REST、JPQL、native query、JdbcClient、batch job 五条路径验证通过——跨租户读 404、`WITH CHECK` 拒绝越权写、sentinel 上下文下 relay 跨租户发现并投递 3 行；cache 路径留待 observability 阶段。文档目标版本仍写 PG19，待 PG19 镜像可用后复测。详见 `docs/spec/CI_GATES.md` W04。
+**真实 PG 验证结果**：PostgreSQL 17.12 上 V1–V16 全量迁移成功（14 张表 / 15 条 policy），REST、JPQL、native query、JdbcClient、batch job 五条路径验证通过——跨租户读 404、`WITH CHECK` 拒绝越权写、sentinel 上下文下 relay 跨租户发现并投递 3 行；**cache 路径由 `xs-starter-cache` 的 `TenantAwareKeyGenerator` 实现并经 6 个自动化用例 + monolith boot jar 冒烟验证（ADR 0017）**，至此六路径均有实现。文档目标版本仍写 PG19，待 PG19 镜像可用后对六路径复测并固化为自动化用例才转阻断。详见 `docs/spec/CI_GATES.md` W04。
 
 ### 6.3 容器镜像
 

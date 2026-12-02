@@ -1,7 +1,7 @@
 # 交付与 Git 同步状态（Delivery Status）
 
-- 最后核对：2026-12-02
-- 结论：**全部成果已推送到 `origin/main`**，本地 `main` 与远程保持同步。含 8 个功能域 commit、历史连接 merge `f6c20c5`、远程基线 `410f353` 的完整历史、主线 #17 的 FP1–FP4，以及主线 **#18（ADR 0016，FP1–FP6，见 2.2 节）**。#18 曾因 PAT 清理短暂本地待推，用户重新提供最小权限 classic PAT（`public_repo`）后，6 个 commit 于 2026-12-03 一次性 fast-forward 推送成功，`unpack ok` / `ok refs/heads/main`，带认证 git refs 复核 `remote main = 81687fd`。当前 sha 一律以 `git rev-parse main` 为准。
+- 最后核对：2026-12-03
+- 结论：主线 #17（ADR 0015）、#18（ADR 0016）及文档更新 commit `ec526f4` **已推送到 `origin/main`**，本地 `main` 与远程保持同步。含 8 个功能域 commit、历史连接 merge `f6c20c5`、远程基线 `410f353` 的完整历史。#18 曾因 PAT 清理短暂本地待推，用户重新提供最小权限 classic PAT（`public_repo`）后，6 个 commit 于 2026-12-03 一次性 fast-forward 推送成功（`unpack ok` / `ok refs/heads/main`，带认证复核 `remote main = 81687fd`）。主线 **#19「租户感知缓存隔离」（ADR 0017，FP1–FP4，见 2.3 节）当前为本地提交、待统一推送**——用户明确「先不推送了，继续干代码」，按此安排暂留本地。当前 sha 一律以 `git rev-parse main` 为准。
 - 本文是「交付状态 / 历史如何接通 / 推送通道注意事项」的单一事实来源。功能能力本身见 `VISION.md` 与各 ADR。
 
 ## 1. 仓库与同步事实
@@ -62,7 +62,20 @@
 | FP5 | `598d641` | console UI 内置登录页 + localStorage 持久化 | UI 测试 4/4（含登录面板断言）+ `PROD_SMOKE_OK` |
 | FP6 | 本文所在提交（sha 以 `git rev-parse main` 为准） | ADR 0016、GWT 规格、README / VISION / DEPLOYMENT / 本文写回、完整门禁 8/8 | `bash scripts/ci/verify.sh` 全绿 |
 
-全量测试 74 tests（70 integration + 4 ArchUnit）0 失败；G05/G06/G07 契约门禁不变（#18 未改 Controller / OpenAPI 路径）。推送前远程 `main` 为 `550d526`（#17 FP4），推送后 `550d526 → 81687fd`，`git rev-list --count origin/main..HEAD = 0`，本地与远程一致。
+全量测试 74 tests（70 integration + 4 ArchUnit）0 失败；G05/G06/G07 契约门禁不变（#18 未改 Controller / OpenAPI 路径）。推送前远程 `main` 为 `550d526`（#17 FP4），推送后 `550d526 → 81687fd`，`git rev-list --count origin/main..HEAD = 0`，本地与远程一致。随后文档提交 `ec526f4` 将 #18 标记已推送，同样已上线。
+
+### 2.3 主线 #19：租户感知缓存隔离（ADR 0017，本地提交待推送）
+
+用户确认下一步做「多租户 cache 隔离」，并锁定设计：Caffeine 进程内缓存 + `TenantAwareKeyGenerator`（key 前缀含 tenantId）+ 无上下文 fail-fast（不用 sentinel）。按用户「先不推送了，继续干代码」安排，FP1–FP4 每完成一个即本地 commit，暂不推送，待统一发 token 后一次性推送。
+
+| 功能点 | Commit | 内容 | 验证 |
+|---|---|---|---|
+| FP1 | 本文提交前的 `xs-starter-cache` 提交（sha 以 `git log` 为准） | 新模块（xs-common-core + spring-boot-starter-cache + caffeine）、`TenantAwareKeyGenerator`、`CacheAutoConfiguration`（CachingConfigurer + Caffeine）、root pom / BOM、G03 基线 | 模块编译通过；Caffeine bean 经 `ApplicationContextRunner` 确认 |
+| FP2 | 同上批次 | `TenantCacheIsolationTest` 6 用例（同租户命中/跨租户不串值/切回取回/fail-fast）+ integration-tests pom | 6/6 通过 |
+| FP3 | 同上批次 | `xs-app-monolith` 装配 cache starter（默认关闭 `XS_CACHE_ENABLED=false`）+ 应用配置 | `CACHE_PROD_SMOKE_OK`：双 profile 启动 + `/api/v1/tenants` 200 |
+| FP4 | 本文所在提交 | ADR 0017、GWT 规格、CI_GATES W04 更新、README / VISION / 本文写回、完整门禁 8/8 | `bash scripts/ci/verify.sh` 全绿 |
+
+全量测试 **80 tests**（76 integration + 4 ArchUnit）0 失败；G05/G06/G07 契约门禁不变（#19 未改 Controller / OpenAPI 路径），仍为 `8 specs / 28 paths / 36 operations`。G03 基线新增 `xs-starter-cache` 模块及其 Caffeine / Spring Cache 依赖树。
 
 ## 3. 历史是如何接通的
 
@@ -104,3 +117,5 @@
 - 2026-12-02 下午：主线 #17 采用「每完成一个功能点即推送」纪律，FP1/FP2/FP3 分别以 `f077fb0` / `dc1caaf` / `ef5dc77` 推送并逐次复核远程 refs；FP4 文档与门禁写回后再次推送（见 2.1 节）。
 - 2026-12-02 晚：主线 #18 因 PAT 已清理、沙箱无可用凭据，改按「继续做、统一推送」执行：FP1–FP6 本地提交（见 2.2 节），待用户提供新 token 后一次性推送并复核。
 - 2026-12-03 00:05：用户提供新的最小权限 classic PAT（`public_repo`）；6 个 commit 通过 `git-receive-pack` 一次性 fast-forward 推送成功（前两次 try 502、第 3 次 http=200，返回 `unpack ok` / `ok refs/heads/main`），带认证 `info/refs` 复核 `remote main = 81687fd`；`push-main.sh` 自动更新 `origin/main` 与状态文件。
+- 2026-12-03 00:13：文档提交 `ec526f4` 标记 #18 已推送，首轮 6 次 try 全 502、等待后重试第 5 次成功，`remote main = ec526f4`；随后按用户「先不推送了，继续干代码」清理全部临时凭据。
+- 2026-12-03 00:25：主线 #19（ADR 0017 租户感知缓存隔离）启动，方向与设计经用户锁定（Caffeine + key 前缀 + fail-fast），FP1–FP4 本地完成、待统一推送。

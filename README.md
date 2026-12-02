@@ -2,7 +2,7 @@
 
 基于 Spring Boot 4 / JDK 25 / JPA 的长期维护服务基座，采用 SDD（Spec-Driven Development）方式演进。同一套 `api-* / module-* / starter-* / app-*` 模块即可装配为**单体**，也可拆成**独立微服务**。
 
-> **交付状态（2026-12-03）**：主线 #17「业务面 JWT 生产化」（FP1–FP4，`f077fb0`…`550d526`）与主线 #18「九装配生产化 + UI 登录」（ADR 0016，FP1–FP6，`d791d25`…`81687fd`）均已全部推送至 `origin/main`，本地与远程一致（`git rev-list --count origin/main..HEAD = 0`）。当前 HEAD 一律以 `git rev-parse main` 为准。历史通过 merge commit 与远程基线 `410f353` 接通，未使用 force push、未丢失远程历史。清单、接通方式与推送通道说明见 `docs/spec/DELIVERY_STATUS.md`。
+> **交付状态（2026-12-03）**：主线 #17「业务面 JWT 生产化」（FP1–FP4，`f077fb0`…`550d526`）与主线 #18「九装配生产化 + UI 登录」（ADR 0016，FP1–FP6，`d791d25`…`81687fd`）均已全部推送至 `origin/main`。主线 #19「租户感知缓存隔离」（ADR 0017，FP1–FP4）已本地完成、待统一推送（按用户「先不推送」安排）。当前 HEAD 一律以 `git rev-parse main` 为准。历史通过 merge commit 与远程基线 `410f353` 接通，未使用 force push、未丢失远程历史。清单、接通方式与推送通道说明见 `docs/spec/DELIVERY_STATUS.md`。
 
 ## 技术基线
 
@@ -22,7 +22,7 @@
 
 - `xs-common-core` — 零框架内核：统一响应、错误码、租户上下文、`TraceContext` 链路标识、`AuthPrincipal` 身份、`ServiceTokenSupplier` M2M 端口、ID 生成
 - `xs-api-user` / `xs-api-tenant` / `xs-api-auth` / `xs-api-audit` / `xs-api-config` / `xs-api-authz` / `xs-api-order` / `xs-api-outbox` — 领域端口与 DTO（纯 Java，无框架注解）
-- `xs-starter-web` / `xs-starter-data` / `xs-starter-outbox` — Web / 数据 / 事务性 outbox 横切（`BaseEntity` 租户私有、`GlobalEntity` 控制面全局、`TraceIdFilter` + MDC）
+- `xs-starter-web` / `xs-starter-data` / `xs-starter-outbox` / `xs-starter-cache` — Web / 数据 / 事务性 outbox / 租户感知缓存横切（`BaseEntity` 租户私有、`GlobalEntity` 控制面全局、`TraceIdFilter` + MDC、`TenantAwareKeyGenerator` 按 tenantId 隔离缓存键）
 - `xs-module-user` / `xs-module-tenant` / `xs-module-auth` / `xs-module-audit` / `xs-module-config` / `xs-module-authz` / `xs-module-order` — 领域垂直切片：Entity / Repository / Service / Controller + Flyway
 - `xs-adapter-user-http` / `xs-adapter-audit-http` — HTTP 声明式远程适配器（`@HttpExchange` + `RestClient`），租户头与链路头透传，生产模式自动附加 M2M 服务令牌
 - `xs-app-monolith`（18080）、`xs-app-user`（18081）、`xs-app-tenant`（18082）、`xs-app-auth`（18083）、`xs-app-audit`（18084）、`xs-app-config`（18085）、`xs-app-authz`（18086）、`xs-app-order`（18087）、`xs-app-console`（18088） — 九种装配；**九种装配现均提供生产 JWT profile**。console 在 `/` 同源托管静态控制台 UI（含内置登录页，ADR 0016）并提供生产 JWT profile（ADR 0014）；order 采用 claims 模式 RBAC（ADR 0015）；authz 走 local 判定、user 走 claims 判定、tenant/audit/config 仅验签（ADR 0016）
@@ -123,19 +123,25 @@ XS_CONSOLE_URL=http://127.0.0.1:18088 \
 
 五个装配的 `*ProductionSecurityConfiguration` 均以 `allow-header=false` 门控、只注册 DB-free 安全 bean，绝不整包扫描 `module.auth`。真实 boot jar 冒烟已验证：五服务「无 token 401 / 合法 JWT 200」、console+user 双进程 claims 链（403 → 授权后旧 token 仍 403 → 重新登录 200）、UI 登录面板与 console prod 端到端 `PROD_SMOKE_OK`。规格见 `docs/spec/authz/standalone-services-production.spec.md`，设计见 `docs/adr/0016-standalone-services-production-identity.md`。
 
+### 租户感知缓存隔离（ADR 0017）
+
+`xs-starter-cache` 补齐 W04 隔离矩阵的 **cache 路径**——此前唯一未实现的一格。`TenantAwareKeyGenerator` 把 `TenantContext.require()` 拼进缓存键（`tenantId|SimpleKey[...]`），无租户上下文直接抛 `TENANT_REQUIRED`，杜绝无键缓存条目被任意租户读取。缓存默认关闭（`xs.cache.enabled=false`，由 `XS_CACHE_ENABLED` 覆盖），开启时注册有界（10,000 条）/过期（300 s）的 `CaffeineCacheManager`，并通过 `CachingConfigurer` 把租户感知 key generator 设为 Spring Cache 基础设施默认，任何 `@Cacheable` 自动租户隔离、无需逐方法配置。
+
+6 个 `TenantCacheIsolationTest` 用例（经 `ApplicationContextRunner` + 真实 Spring Cache/Caffeine）验证：同租户命中、跨租户同参数不串值、切回原租户取回自身值、缺上下文 fail-fast；monolith 真实 boot jar 双 profile 冒烟 `CACHE_PROD_SMOKE_OK`。规格见 `docs/spec/cache/tenant-cache-isolation.spec.md`，设计见 `docs/adr/0017-tenant-aware-cache-isolation.md`。
+
 ## 架构与 SDD
 
 - 架构总览：`docs/spec/ARCHITECTURE.md`
 - 目标与已定口径：`docs/spec/VISION.md`、`docs/adr/0006-five-architecture-calibers.md`
 - 交付 / Git 同步状态：`docs/spec/DELIVERY_STATUS.md`（已推送功能清单、历史接通方式与推送通道说明）
 - CI 门禁规则：`docs/spec/CI_GATES.md`
-- GWT 用例：`docs/spec/user/create-user.spec.md`、`docs/spec/tenant/manage-tenant.spec.md`、`docs/spec/order/create-order.spec.md`、`docs/spec/outbox/manage-outbox.spec.md`、`docs/spec/observability/trace-propagation.spec.md`、`docs/spec/authz/production-profile.spec.md`、`docs/spec/authz/business-service-jwt.spec.md`、`docs/spec/authz/standalone-services-production.spec.md`
+- GWT 用例：`docs/spec/user/create-user.spec.md`、`docs/spec/tenant/manage-tenant.spec.md`、`docs/spec/order/create-order.spec.md`、`docs/spec/outbox/manage-outbox.spec.md`、`docs/spec/observability/trace-propagation.spec.md`、`docs/spec/authz/production-profile.spec.md`、`docs/spec/authz/business-service-jwt.spec.md`、`docs/spec/authz/standalone-services-production.spec.md`、`docs/spec/cache/tenant-cache-isolation.spec.md`
 - authored OpenAPI：`docs/spec/openapi/`，运行时契约：`docs/api/openapi.{yaml,json}`
 
 ## 已知边界
 
-- 全套 **74 个测试**（70 integration + 4 ArchUnit）通过：ADR 0013 的 16 个回归用例、ADR 0014 的 3 个生产 profile 集成用例、ADR 0015 的 4 个权限快照单测 + 1 个 claims 集成用例 + 6 个服务令牌传播用例 + 6 个可选 `AuthzPort` 单测、ADR 0016 的 1 个 UI 登录面板集成用例。当前 observability 只做链路关联，不含 Micrometer/OTel 指标与 tracing exporter；UI 已提供内置登录页（ADR 0016），token 由控制面签发并本地持久化。
-- W04 六路径租户隔离已在真实 **PostgreSQL 17.12** 上实测：V1–V16 全量迁移成功（14 表 / 15 policy），REST、JPQL、native query、JdbcClient、batch job 五条路径验证通过（跨租户读 404、WITH CHECK 拒绝越权写、sentinel 上下文下 relay 跨租户发现并投递 3 行）；cache 路径待 observability 阶段。文档目标版本仍写 PG19，需 PG19 镜像可用后复测；Docker 冒烟（W05）、OWASP 扫描（W03）仍未接入。
+- 全套 **80 个测试**（76 integration + 4 ArchUnit）通过：ADR 0013 的 16 个回归用例、ADR 0014 的 3 个生产 profile 集成用例、ADR 0015 的 4 个权限快照单测 + 1 个 claims 集成用例 + 6 个服务令牌传播用例 + 6 个可选 `AuthzPort` 单测、ADR 0016 的 1 个 UI 登录面板集成用例、ADR 0017 的 6 个缓存隔离用例。当前 observability 只做链路关联，不含 Micrometer/OTel 指标与 tracing exporter；UI 已提供内置登录页（ADR 0016），token 由控制面签发并本地持久化。
+- W04 六路径租户隔离均已有实现与验证：真实 **PostgreSQL 17.12** 上实测五条（V1–V16 全量迁移 14 表 / 15 policy，REST、JPQL、native query、JdbcClient、batch job 通过：跨租户读 404、WITH CHECK 拒绝越权写、sentinel 上下文下 relay 跨租户发现并投递 3 行）；**cache 路径由 ADR 0017 的 `xs-starter-cache` 实现并经 6 个自动化用例验证**（同租户命中、跨租户不串值、fail-fast）。文档目标版本仍写 PG19，需 PG19 镜像可用后对六路径复测并固化为自动化用例才转阻断；Docker 冒烟（W05）、OWASP 扫描（W03）仍未接入。
 - outbox 与服务拆分已完成（ADR 0003 / ADR 0012）：`st_outbox_event`（V15/V16）、`PENDING → PUBLISHED / PENDING / FAILED` 状态机与手动重投、order 写入同事务埋点、`xs-adapter-audit-http`、`xs-app-console`（18088）、`xs-app-order` remote 模式（定时 relay + 远程审计投递）。双进程冒烟与真实 PG 冒烟均通过，生产模式下远程写入改用 M2M 服务令牌（ADR 0015）。
 - 九种装配现已全部支持生产 JWT 模式：console（ADR 0014）用 `local` 实时判定并 seed 7 个权限点（全局权限字典受 RLS 保护，不能用 Flyway 插入，PG 上以 `SET LOCAL ROLE xs_console` 写入）；order（ADR 0015）与 user（ADR 0016）无本地 authz 库，改用 JWT `perms` 快照的 `claims` 判定，order 另带 M2M 服务令牌；authz（ADR 0016）走 `local` 判定；tenant/audit/config（ADR 0016）仅验签 + tenant 注入；auth（ADR 0016）作为签发源保留 bootstrap header 信任。
 - auth 域已完成登录/刷新/登出/密钥轮转（ADR 0007），audit/config 已完成（ADR 0008），JWT 验签过滤器已落地（ADR 0009）：`allow-header=false` 时从 JWT 的 `tid` claim 建立 `TenantContext`，伪造 header 无法越权；bootstrap 认证端点仍信任 header（登录时无 token）。生产用 `--spring.profiles.active=prod`。
