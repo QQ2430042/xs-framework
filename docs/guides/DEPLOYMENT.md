@@ -121,7 +121,27 @@ export XS_AUTH_BOOTSTRAP_KID='prod-kid'
 
 UI 新增 Bearer Token 输入框，填入后 API 自动附带 `Authorization` header。401（`JwtTenantFilter`）与 403（`AuthorizationInterceptor`）手写 JSON 均带 `traceId`，与 `ApiResponse` 对齐。真实 boot jar 端到端冒烟已验证：权限点 seeding（`inserted=7`）→ 静态页 200 且带 `X-Trace-Id` → 无 token 401 带 traceId → 登录取 JWT → 无权限 403 带 traceId → 经 JWT 保护的 authz 端点完成 role/permission/user 绑定 → 200 带 traceId。规格见 `docs/spec/authz/production-profile.spec.md`，设计见 `docs/adr/0014-control-plane-production-hardening.md`。
 
-除 `monolith` 与 `xs-app-console` 生产 profile 外，其余独立装配（`order` / `authz` / `user` / `tenant` / `audit` / `config` / `auth`）当前仍是 dev header 模式；迁移到 JWT 与权限点 seeding 属于后续工作。详见 `docs/adr/0009-jwt-verification-filter.md`、`docs/adr/0010-authorization-rbac.md` 与 `docs/adr/0014-control-plane-production-hardening.md`。
+除 `monolith` / `xs-app-console` / `xs-app-order` 外，其余独立装配（`authz` / `user` / `tenant` / `audit` / `config` / `auth`）当前仍是 dev header 模式；迁移到 JWT 与权限点 seeding 属于后续工作。详见 `docs/adr/0009-jwt-verification-filter.md`、`docs/adr/0010-authorization-rbac.md`、`docs/adr/0014-control-plane-production-hardening.md` 与 `docs/adr/0015-business-service-jwt-and-m2m-identity.md`。
+
+### 5.1.1 业务服务生产 profile（`xs-app-order`，ADR 0015）
+
+`xs-app-order` 的 `application-prod.yml` 设 `allow-header=false`、`xs.auth.signing-keys=${XS_AUTH_KEYS:}`、`xs.auth.service-subject=svc:order` 与 60 秒服务令牌 TTL；**不**设 `rls-enabled`（由 `application-pg.yml` 负责，PG 上需同时激活 `prod,pg`），**不**写 `xs.authz.enforcement`（claims 模式固定在装配类里，避免同一 classpath 上覆盖控制面的 `local` 默认值）。
+
+由于 order 不拥有 authz 表，生产装配走 `OrderProductionSecurityConfiguration` 的「精确安全 bean 集」：只注册 `JwtSigner` / `SigningKeyProvider` / `JwtTenantFilter` / `ServiceTokenIssuer` / claims 模式 `AuthorizationInterceptor`，不整包扫描 `com.xsframework.module.auth` 与 `com.xsframework.module.authz`，避免把控制面实体、Repository 与 Controller 带进业务服务。权限判定读 JWT 里 HS256 签名的 `perms` 快照，零跨库；权限变更需重新登录或刷新才生效。`local` 模式仍供拥有授权库的装配使用，缺 `AuthzPort` 时直接 fail-fast 而非静默放行。
+
+```bash
+# 两侧必须共用同一套 HS256 密钥（相同 kid 与 secret）
+export XS_AUTH_KEYS='prod-kid=<base64-secret>'
+export XS_AUTH_BOOTSTRAP_KID='prod-kid'
+.tools/jdk25/bin/java -jar xs-app-console/target/xs-app-console-*-boot.jar \
+  --spring.profiles.active=prod --server.port=18088
+XS_CONSOLE_URL=http://127.0.0.1:18088 \
+  .tools/jdk25/bin/java -jar xs-app-order/target/xs-app-order-*-boot.jar \
+  --spring.profiles.active=prod --server.port=18087
+# 真实 PostgreSQL 部署时把 --spring.profiles.active 改成 prod,pg
+```
+
+生产模式下两个远程适配器会为 order → console 的审计写入自动附加短 TTL、空 `perms`、`sub=svc:order` 的 M2M 服务令牌，用于通过 console 的 `JwtTenantFilter`；dev header 模式不注入任何 `Authorization` 头。真实双进程 boot jar 冒烟（`ORDER_PROD_SMOKE_OK`）已验证：无 token 401 带 traceId → 无权限 403 带 traceId → 授权后同一 token 仍 403 → 重新登录取新快照 → 200 带 traceId → 远程 `ORDER_CREATED` 审计与 `OUTBOX_RELAY` 异步事件均经 M2M 令牌落到 console。规格见 `docs/spec/authz/business-service-jwt.spec.md`，设计见 `docs/adr/0015-business-service-jwt-and-m2m-identity.md`。
 
 ### 5.2 链路关联（TraceId，ADR 0013）
 
@@ -218,7 +238,9 @@ xs-app-console (18088)                xs-app-order (18087)
 | `xs.outbox.relay-enabled` / `relay-interval-ms` | `true` / `3000` | 定时 relay 开关与周期 |
 | `xs.outbox.max-delivery-attempts` / `retry-backoff-seconds` / `dispatch-batch-size` | `3` / `30` / `50` | 状态机退避与批量参数（`OutboxProperties`） |
 
-双进程冒烟已验证：业务服务创建订单 → 审计经 HTTP 落 console → 本地 outbox `PENDING` → 自动 relay 转 `PUBLISHED` → 事件再次经 HTTP 落 console。该拆分链路仍跑在 dev header 模式下（见第 5 节）；`console` 单独的生产 JWT profile、`XS_AUTH_KEYS` / `XS_AUTH_BOOTSTRAP_KID` 与 outbox 控制台的 `outbox:read` / `outbox:dispatch` / `outbox:retry` 权限点 seeding 已在 ADR 0014 完成（见 5.1 节），但把 `order` 侧也迁到 JWT 仍是后续工作。
+双进程冒烟已验证：业务服务创建订单 → 审计经 HTTP 落 console → 本地 outbox `PENDING` → 自动 relay 转 `PUBLISHED` → 事件再次经 HTTP 落 console。
+
+该拆分链路现在同时具备 dev header 与生产 JWT 两种运行方式：dev 模式见上；生产模式下 console 与 order 都激活 `prod`（真实 PostgreSQL 上再加 `pg`），两侧共用 `XS_AUTH_KEYS`，order 用 claims 模式判定权限、用 M2M 服务令牌完成远程写入，详见 5.1 / 5.1.1 节与 ADR 0014 / ADR 0015。`ORDER_PROD_SMOKE_OK` 已覆盖生产链路的 401 / 403 / 快照语义 / 200 与远程审计 + relay 投递。
 
 ## 8. 从单体切换到微服务
 
