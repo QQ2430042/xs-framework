@@ -29,6 +29,11 @@ xs:
   tenant:
     rls-enabled: false
     allow-header: true
+  customer:
+    # Cross-domain order -> customer validation (ADR 0019). ON by default: order placement
+    # rejects an unknown or DISABLED customer through CustomerPort (api-* only). Set false
+    # for legacy callers that post orders with non-customer identifiers.
+    order-validation-enabled: ${XS_CUSTOMER_ORDER_VALIDATION_ENABLED:true}
   cache:
     # Tenant-aware Caffeine caching (ADR 0017). Off by default; when enabled every
     # @Cacheable is keyed by tenantId so no entry can cross tenant boundaries.

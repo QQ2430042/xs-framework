@@ -34,6 +34,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         classes = MonolithApplication.class,
         properties = {
                 "spring.datasource.url=jdbc:h2:mem:xs_outbox_failure;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
+                "xs.customer.order-validation-enabled=false",
                 "xs.outbox.max-delivery-attempts=2",
                 "xs.outbox.retry-backoff-seconds=0"
         })

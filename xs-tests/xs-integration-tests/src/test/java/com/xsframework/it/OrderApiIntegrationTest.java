@@ -22,7 +22,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(
         classes = MonolithApplication.class,
         properties = {
-                "spring.datasource.url=jdbc:h2:mem:xs_order_api;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1"
+                "spring.datasource.url=jdbc:h2:mem:xs_order_api;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
+                "xs.customer.order-validation-enabled=false"
         })
 @AutoConfigureMockMvc
 class OrderApiIntegrationTest {

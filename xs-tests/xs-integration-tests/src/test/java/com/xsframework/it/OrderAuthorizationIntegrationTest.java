@@ -31,6 +31,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
         classes = MonolithApplication.class,
         properties = {
                 "spring.datasource.url=jdbc:h2:mem:xs_order_jwt;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1",
+                "xs.customer.order-validation-enabled=false",
                 "xs.tenant.allow-header=false",
                 "xs.auth.signing-keys=ord-kid=c2VjcmV0LWZvci10ZXN0LW9ubHktMzItYnl0ZXM=",
                 "xs.auth.bootstrap-kid=ord-kid"

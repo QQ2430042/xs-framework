@@ -1,0 +1,16 @@
+# Production security posture for the standalone customer service (ADR 0019, FP2).
+# Tenant identity comes from a verified JWT claim, not from a client header.
+# The minimal, DB-free security bean set is registered by
+# CustomerProductionSecurityConfiguration, gated on allow-header=false.
+#
+# xs.authz.enforcement is deliberately NOT set here: claims enforcement is pinned in that
+# configuration because this assembly has no local authorization store.
+# rls-enabled is deliberately NOT set here either: on real PostgreSQL it is configured by
+# application-pg.yml, which must be activated together with this profile.
+xs:
+  tenant:
+    allow-header: false
+  auth:
+    signing-keys: ${XS_AUTH_KEYS:}
+    service-subject: ${XS_AUTH_SERVICE_SUBJECT:svc:customer}
+    service-token-ttl-seconds: ${XS_AUTH_SERVICE_TOKEN_TTL_SECONDS:60}

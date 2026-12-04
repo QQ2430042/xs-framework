@@ -43,6 +43,7 @@ public class PermissionPointSeeder implements ApplicationRunner {
     public static final List<String> PERMISSION_KEYS = List.of(
             "user:create",
             "order:create", "order:pay", "order:cancel",
+            "customer:create", "customer:activate", "customer:disable", "customer:level",
             "outbox:read", "outbox:dispatch", "outbox:retry"
     );
 

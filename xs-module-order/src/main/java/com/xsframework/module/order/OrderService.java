@@ -2,6 +2,7 @@ package com.xsframework.module.order;
 
 import com.xsframework.api.audit.AuditPort;
 import com.xsframework.api.audit.RecordAuditCommand;
+import com.xsframework.api.customer.CustomerPort;
 import com.xsframework.api.order.CreateOrderCommand;
 import com.xsframework.api.order.OrderItemCommand;
 import com.xsframework.api.order.OrderItemView;
@@ -14,6 +15,7 @@ import com.xsframework.common.ErrorCode;
 import com.xsframework.common.Ids;
 import com.xsframework.common.TenantContext;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,15 +40,21 @@ public class OrderService implements OrderPort {
     private final OrderItemRepository orderItemRepository;
     private final ObjectProvider<AuditPort> auditPort;
     private final ObjectProvider<OutboxPort> outboxPort;
+    private final ObjectProvider<CustomerPort> customerPort;
+    private final boolean customerValidationEnabled;
 
     public OrderService(OrderRepository orderRepository,
                         OrderItemRepository orderItemRepository,
                         ObjectProvider<AuditPort> auditPort,
-                        ObjectProvider<OutboxPort> outboxPort) {
+                        ObjectProvider<OutboxPort> outboxPort,
+                        ObjectProvider<CustomerPort> customerPort,
+                        @Value("${xs.customer.order-validation-enabled:true}") boolean customerValidationEnabled) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
         this.auditPort = auditPort;
         this.outboxPort = outboxPort;
+        this.customerPort = customerPort;
+        this.customerValidationEnabled = customerValidationEnabled;
     }
 
     @Override
@@ -59,6 +67,16 @@ public class OrderService implements OrderPort {
         }
         if (command.orderCustomerId() == null || command.orderCustomerId().isBlank()) {
             throw new BusinessException(ErrorCode.VALIDATION_ERROR, "orderCustomerId is required");
+        }
+        // Cross-domain check via api-* only (ADR 0019): the order module never imports the
+        // customer implementation. Opt-in via xs.customer.order-validation-enabled so an
+        // order-only assembly or a legacy caller can run without the customer domain; when
+        // enabled, a missing or disabled customer rejects the order.
+        if (customerValidationEnabled) {
+            CustomerPort customer = customerPort.getIfAvailable();
+            if (customer != null) {
+                customer.requireActiveCustomer(command.orderCustomerId());
+            }
         }
 
         List<PricedItem> pricedItems = new ArrayList<>();

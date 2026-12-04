@@ -48,7 +48,7 @@ resolve_java() {
 
 # Canonical assembly list (one source of truth for start/stop/status/build/smoke).
 # Keep in sync with the case in mode_config; artifact is always "xs-app-<mode>".
-ALL_MODES="monolith user tenant auth audit config authz order console"
+ALL_MODES="monolith user tenant auth audit config authz order customer console"
 
 # Populate ARTIFACT / PORT / JAR / PID_FILE / LOG_FILE for a mode.
 # Returns 1 when the boot jar is missing (instead of exiting) so status/stop can
@@ -87,6 +87,10 @@ mode_config() {
     order)
       ARTIFACT="xs-app-order"
       PORT="${ORDER_PORT:-18087}"
+      ;;
+    customer)
+      ARTIFACT="xs-app-customer"
+      PORT="${CUSTOMER_PORT:-18089}"
       ;;
     console)
       ARTIFACT="xs-app-console"
