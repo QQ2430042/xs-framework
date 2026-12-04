@@ -1,6 +1,6 @@
 # 多装配部署指导手册
 
-本手册对应 `docs/spec/VISION.md` 的目标：**同一套 `api-* / module-* / starter-* / app-*` 模块，既能装配成单体，也能拆成独立微服务**。工程当前提供十种可部署装配，差异只在装配范围与端口；业务代码与接口契约保持一致。
+本手册对应 `docs/spec/VISION.md` 的目标：**同一套 `api-* / module-* / starter-* / app-*` 模块，既能装配成单体，也能拆成独立微服务**。工程当前提供十一种可部署装配，差异只在装配范围与端口；业务代码与接口契约保持一致。
 
 ## 1. 前置条件
 
@@ -18,13 +18,13 @@ cd <repo>/xs-framework
 bash scripts/deploy/<script>.sh <参数>
 ```
 
-`common.sh` 里的 `ALL_MODES` 是十种装配的唯一清单，`build / start / stop / status / smoke` 全部由它驱动；新增装配只需扩 `mode_config` 的一个 case 与 `ALL_MODES`。该脚本中的 `mode_config` 在 boot jar 缺失时返回 1 而非直接退出，`status` / `stop` 因此能优雅降级。
+`common.sh` 里的 `ALL_MODES` 是十一种装配的唯一清单，`build / start / stop / status / smoke` 全部由它驱动；新增装配只需扩 `mode_config` 的一个 case 与 `ALL_MODES`。该脚本中的 `mode_config` 在 boot jar 缺失时返回 1 而非直接退出，`status` / `stop` 因此能优雅降级。
 
-## 2. 十种装配
+## 2. 十一种装配
 
 | mode | artifact | 端口 | 装配范围 | 应用名 |
 |---|---|---|---|---|
-| `monolith` | `xs-app-monolith` | 18080 | 全部控制面 + 业务域（user/tenant/auth/audit/config/authz/order/customer/outbox） | `xs-monolith` |
+| `monolith` | `xs-app-monolith` | 18080 | 全部控制面 + 业务域（user/tenant/auth/audit/config/authz/order/customer/product/outbox） | `xs-monolith` |
 | `user` | `xs-app-user` | 18081 | 仅 user 域 | `xs-user-service` |
 | `tenant` | `xs-app-tenant` | 18082 | 仅 tenant 域 | `xs-tenant-service` |
 | `auth` | `xs-app-auth` | 18083 | 仅 auth 域 | `xs-auth-service` |
@@ -34,8 +34,9 @@ bash scripts/deploy/<script>.sh <参数>
 | `order` | `xs-app-order` | 18087 | order 域 + 本地 outbox + 远程审计适配器 | `xs-order-service` |
 | `console` | `xs-app-console` | 18088 | 控制面全域 + outbox 控制台端点 | `xs-console-service` |
 | `customer` | `xs-app-customer` | 18089 | customer 域 + 本地 outbox + 远程审计适配器 | `xs-customer-service` |
+| `product` | `xs-app-product` | 18090 | product 域 + 本地 outbox + 远程审计适配器 | `xs-product-service` |
 
-单体聚合全部已落地域；单域服务各自只装配一个垂直切片；`console` 与 `order` / `customer` 是服务拆分的端点（第 7 节）。customer 独立装配的生产 profile 见 ADR 0019。
+单体聚合全部已落地域；单域服务各自只装配一个垂直切片；`console` 与 `order` / `customer` / `product` 是服务拆分的端点（第 7 节）。customer 独立装配的生产 profile 见 ADR 0019，product 见 ADR 0020。
 
 ## 3. 最小命令
 
@@ -46,7 +47,7 @@ bash scripts/deploy/demo.sh
 # 示例完成后保留进程在后台
 bash scripts/deploy/demo.sh --keep-running
 
-# 查看十种装配的运行状态
+# 查看十一种装配的运行状态
 bash scripts/deploy/status.sh
 ```
 
@@ -79,12 +80,12 @@ bash scripts/deploy/start.sh monolith                 # 18080
 bash scripts/deploy/start.sh order                    # 18087
 bash scripts/deploy/start.sh monolith --profile pg    # 切 PG profile
 bash scripts/deploy/stop.sh order
-bash scripts/deploy/stop.sh all                      # 清理全部十种装配
+bash scripts/deploy/stop.sh all                      # 清理全部十一种装配
 ```
 
 - PID 写在 `.tools/deploy/<mode>.pid`，日志在 `.tools/deploy/<mode>.log`。
 - `start.sh` 等待 `/v3/api-docs` 就绪（最多 60 秒）才返回，避免"启动即调用"的竞态。
-- 端口可用环境变量覆盖：`MONOLITH_PORT` / `USER_PORT` / `TENANT_PORT` / `AUTH_PORT` / `AUDIT_PORT` / `CONFIG_PORT` / `AUTHZ_PORT` / `ORDER_PORT` / `CONSOLE_PORT`。
+- 端口可用环境变量覆盖：`MONOLITH_PORT` / `USER_PORT` / `TENANT_PORT` / `AUTH_PORT` / `AUDIT_PORT` / `CONFIG_PORT` / `AUTHZ_PORT` / `ORDER_PORT` / `CONSOLE_PORT` / `CUSTOMER_PORT` / `PRODUCT_PORT`。
 - 租户感知缓存（ADR 0017）：`XS_CACHE_ENABLED=true` 开启 monolith 的 Caffeine 缓存（默认关闭）。开启后所有 `@Cacheable` 由 `TenantAwareKeyGenerator` 按 `tenantId` 隔离，无租户上下文调用抛 `TENANT_REQUIRED`；后台任务（如 relay discovery）不要使用 `@Cacheable`。
 - `start.sh` 的第二个参数只识别 `--profile pg`；要传任意 Spring 参数（如 remote 模式开关），直接运行 boot jar（第 7 节）。
 
@@ -94,7 +95,7 @@ bash scripts/deploy/stop.sh all                      # 清理全部十种装配
 bash scripts/deploy/smoke.sh monolith
 bash scripts/deploy/smoke.sh user
 bash scripts/deploy/smoke.sh tenant
-bash scripts/deploy/smoke.sh all   # 要求十种装配全部在跑，一般仅全量联调用
+bash scripts/deploy/smoke.sh all   # 要求十一种装配全部在跑，一般仅全量联调用
 ```
 
 所有装配先验证 `GET /v3/api-docs` 返回 200；`monolith / user / tenant` 另有域端点探针：
@@ -123,7 +124,7 @@ export XS_AUTH_BOOTSTRAP_KID='prod-kid'
 
 UI 新增 Bearer Token 输入框，填入后 API 自动附带 `Authorization` header。401（`JwtTenantFilter`）与 403（`AuthorizationInterceptor`）手写 JSON 均带 `traceId`，与 `ApiResponse` 对齐。真实 boot jar 端到端冒烟已验证：权限点 seeding（`inserted=7`）→ 静态页 200 且带 `X-Trace-Id` → 无 token 401 带 traceId → 登录取 JWT → 无权限 403 带 traceId → 经 JWT 保护的 authz 端点完成 role/permission/user 绑定 → 200 带 traceId。规格见 `docs/spec/authz/production-profile.spec.md`，设计见 `docs/adr/0014-control-plane-production-hardening.md`。
 
-十种装配现均提供生产 JWT profile；其余七个独立装配（`authz` / `user` / `tenant` / `audit` / `config` / `auth`）的生产化见 5.1.2 节与 ADR 0016。详见 `docs/adr/0009-jwt-verification-filter.md`、`docs/adr/0010-authorization-rbac.md`、`docs/adr/0014-control-plane-production-hardening.md`、`docs/adr/0015-business-service-jwt-and-m2m-identity.md` 与 `docs/adr/0016-standalone-services-production-identity.md`。
+十一种装配现均提供生产 JWT profile；其余独立装配（`authz` / `user` / `tenant` / `audit` / `config` / `auth` / `customer` / `product`）的生产化见 5.1.2 节与 ADR 0016 / 0019 / 0020。详见 `docs/adr/0009-jwt-verification-filter.md`、`docs/adr/0010-authorization-rbac.md`、`docs/adr/0014-control-plane-production-hardening.md`、`docs/adr/0015-business-service-jwt-and-m2m-identity.md` 与 `docs/adr/0016-standalone-services-production-identity.md`。
 
 ### 5.1.1 业务服务生产 profile（`xs-app-order`，ADR 0015）
 
@@ -210,11 +211,11 @@ bash scripts/deploy/start.sh monolith --profile pg
 
 `st_tenant` 等控制面全局表不受租户 RLS 限制（ADR 0006）；`xs_console` 角色用于全局表访问与 relay 的 sentinel 跨租户发现，部署时需把该角色授予管理台登录角色。
 
-**真实 PG 验证结果**：PostgreSQL 17.12 上 V1–V16 全量迁移成功（14 张表 / 15 条 policy），REST、JPQL、native query、JdbcClient、batch job 五条路径验证通过——跨租户读 404、`WITH CHECK` 拒绝越权写、sentinel 上下文下 relay 跨租户发现并投递 3 行；**cache 路径由 `xs-starter-cache` 的 `TenantAwareKeyGenerator` 实现并经 6 个自动化用例 + monolith boot jar 冒烟验证（ADR 0017）**。五条 DB 路径现已由 `TenantRlsIsolationTest`（Testcontainers PG17-alpine + 普通角色 RLS 断言）固化为 5 个自动化用例并纳入 `mvn clean verify`（ADR 0018），至此六路径均有自动化用例。实现期修复了 Flyway 12 数据库支持模块拆分导致的真实 PG 迁移失败——全部 9 个装配补齐 `flyway-database-postgresql`。文档目标版本仍写 PG19，待 PG19 镜像可用后对六路径复测才转阻断。详见 `docs/spec/CI_GATES.md` W04。
+**真实 PG 验证结果**：PostgreSQL 17.12 上 V1–V16 全量迁移成功（14 张表 / 15 条 policy），REST、JPQL、native query、JdbcClient、batch job 五条路径验证通过——跨租户读 404、`WITH CHECK` 拒绝越权写、sentinel 上下文下 relay 跨租户发现并投递 3 行；**cache 路径由 `xs-starter-cache` 的 `TenantAwareKeyGenerator` 实现并经 6 个自动化用例 + monolith boot jar 冒烟验证（ADR 0017）**。五条 DB 路径现已由 `TenantRlsIsolationTest`（Testcontainers PG17-alpine + 普通角色 RLS 断言）固化为 5 个自动化用例并纳入 `mvn clean verify`（ADR 0018），至此六路径均有自动化用例。实现期修复了 Flyway 12 数据库支持模块拆分导致的真实 PG 迁移失败——所有装配（现为 11 个）均已带 `flyway-database-postgresql`。文档目标版本仍写 PG19，待 PG19 镜像可用后对六路径复测才转阻断。详见 `docs/spec/CI_GATES.md` W04。
 
 ### 6.3 容器镜像
 
-十个 app 各带 Dockerfile，基于 `eclipse-temurin:25-jre`，镜像内端口与裸机一致：
+十一个 app 各带 Dockerfile，基于 `eclipse-temurin:25-jre`，镜像内端口与裸机一致：
 
 ```bash
 cd xs-app-monolith && docker build -t xs/monolith:0.1.0 .
@@ -305,5 +306,5 @@ xs-app-console (18088)                xs-app-order (18087)
 | `start.sh` | 后台启动，参数 `<mode>` [`--profile pg`] |
 | `stop.sh` | 停止，参数 `<mode>` / `all` |
 | `smoke.sh` | 冒烟：OpenAPI + 装配内各域端点，参数 `<mode>` / `all` |
-| `status.sh` | 查看十种装配运行状态 |
+| `status.sh` | 查看十一种装配运行状态 |
 | `demo.sh` | 一键示例：构建全部 → 启动三个基线 → 冒烟 → 停止，可选 `--keep-running` |

@@ -42,7 +42,7 @@ Version: 1.0.0
 - **G01/G02** 写在根 `pom.xml` 的 `maven-enforcer-plugin` 中。`xs-dependencies` 是独立 BOM，不参与 enforcer CLI 调用；其余模块继承根 POM。
 - **G03** 基线文件为 `docs/ci/dependency-tree-baseline.txt`。脚本把全部模块的 `dependency:tree` 汇总成 `.tools/dependency-tree/combined.txt`，统一换行后逐行 diff。
 - **G04** 已覆盖的 ArchUnit 规则：`api` 纯 Java、`common` 无框架依赖、业务模块互不依赖、app 装配互不依赖。
-- **G05** 同时 lint `docs/spec/openapi/*.yaml`（user / tenant / auth / audit / config / authz / order / outbox 共 8 份 authored spec）与 `docs/api/openapi.yaml`。当前 error 规则：`operation-description`、`operation-operationId`、`operation-operationId-unique`、`operation-tags`、`operation-4xx-response`。Spectral 6.15 没有内置 4xx 规则，规则集用 `schema` 函数补齐。关闭 `oas3-api-servers`、`info-contact`、`info-license`、`operation-tag-defined`，因为领域规格不承载部署元信息。运行时契约通过 Controller 的 `@Operation(description=...)`、`@ApiResponses`、`@Parameter(description=...)` 与 app 入口的 `@OpenAPIDefinition(info=@Info(...))` 满足规则。
+- **G05** 同时 lint `docs/spec/openapi/*.yaml`（user / tenant / auth / audit / config / authz / order / outbox / customer / product 共 10 份 authored spec）与 `docs/api/openapi.yaml`。当前 error 规则：`operation-description`、`operation-operationId`、`operation-operationId-unique`、`operation-tags`、`operation-4xx-response`。Spectral 6.15 没有内置 4xx 规则，规则集用 `schema` 函数补齐。关闭 `oas3-api-servers`、`info-contact`、`info-license`、`operation-tag-defined`，因为领域规格不承载部署元信息。运行时契约通过 Controller 的 `@Operation(description=...)`、`@ApiResponses`、`@Parameter(description=...)` 与 app 入口的 `@OpenAPIDefinition(info=@Info(...))` 满足规则。
 - **G06** 通过正则解析 YAML 的 `paths` 区块，不依赖 PyYAML；调用方式为 `check-openapi-coverage.sh <spec1> [spec2 ...] <runtime>`，最后一个参数是运行时契约，其余全部为 authored spec。脚本先做并集（跨 spec 的路径/操作重复会直接失败），再要求双向路径/方法集合一致、同名操作 `operationId` 相同。
 - **G07** 随机可用端口启动 `xs-app-monolith-*-boot.jar`，优先使用 `JAVA_HOME/bin/java` 避免本机多 JDK 误启动，拉取 `/v3/api-docs.yaml`，把 server URL 端口归一化为 `PORT` 后 diff；启动失败会打印应用日志。
 
@@ -107,6 +107,18 @@ customer 业务域（第二个数据面纵切）纳入门禁，契约口径更�
 | G06 | 从 `8 specs / 28 paths / 36 operations` 增至 `9 specs / 33 paths / 42 operations`（customer 5 paths / 6 operations） |
 | G07 | `docs/api/openapi.yaml` 重生成，含 customer 运行时契约；boot jar 抓 `/v3/api-docs.yaml` 比对零漂移 |
 | G04 | 全量 **95 tests**（91 integration + 4 ArchUnit）0 失败：新增 `CustomerApiIntegrationTest` 6 用例 + `OrderCustomerValidationIntegrationTest` 4 用例 |
+
+### 4.5 主线 #22 契约变化（ADR 0020，2026-12-05）
+
+product 业务域（第三个数据面纵切）纳入门禁，契约口径更新：
+
+| 项 | 变化 |
+|---|---|
+| G03 基线 | 新增 `xs-api-product` / `xs-module-product` / `xs-app-product` 三个模块依赖树（从 2439 行增至 2651 行） |
+| G05 | `verify.sh` 的 lint 与 preflight 纳入 `docs/spec/openapi/product-api.yaml`（6 个 operation） |
+| G06 | 从 `9 specs / 33 paths / 42 operations` 增至 `10 specs / 38 paths / 48 operations`（product 5 paths / 6 operations；`createOrder` operationId 不变，仅 JSON body 增可选 `orderProductId`） |
+| G07 | `docs/api/openapi.yaml` / `.json` 重生成，含 product 运行时契约；boot jar 抓 `/v3/api-docs.yaml` 比对零漂移 |
+| G04 | 全量 **105 tests**（101 integration + 4 ArchUnit）0 失败：新增 `ProductApiIntegrationTest` 6 用例 + `OrderProductValidationIntegrationTest` 4 用例 |
 
 ## 5. 变更流程
 

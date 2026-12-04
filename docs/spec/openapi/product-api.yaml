@@ -1,0 +1,209 @@
+openapi: 3.1.0
+info:
+  title: Product API
+  description: 'Contract for the product business domain: tenant-private product master data.'
+  version: 1.0.0
+paths:
+  /api/v1/products:
+    post:
+      tags: [Product]
+      operationId: createProduct
+      summary: Create a product
+      description: Registers a tenant-private product; the product starts in DRAFT status.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProductRequest'
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          description: Invalid request or missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+    get:
+      tags: [Product]
+      operationId: listProducts
+      summary: List products
+      description: Lists products visible to the current tenant.
+      responses:
+        '200':
+          description: Listed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ProductResponse'
+        '400':
+          description: Missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+  /api/v1/products/{productId}:
+    get:
+      tags: [Product]
+      operationId: getProduct
+      summary: Get a product by id
+      description: Returns one product visible to the current tenant.
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          description: Product identifier.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          description: Missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Product not found
+  /api/v1/products/{productId}/on-sale:
+    post:
+      tags: [Product]
+      operationId: onSaleProduct
+      summary: Put a product on sale
+      description: Sets product status to ON_SALE from DRAFT or OFF_SALE.
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          description: Product identifier.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: On sale
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          description: Status conflict or missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Product not found
+  /api/v1/products/{productId}/off-sale:
+    post:
+      tags: [Product]
+      operationId: offSaleProduct
+      summary: Take a product off sale
+      description: Sets product status to OFF_SALE; order placement then rejects this product.
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          description: Product identifier.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Off sale
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          description: Status conflict or missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Product not found
+  /api/v1/products/{productId}/price:
+    patch:
+      tags: [Product]
+      operationId: changeProductPrice
+      summary: Change product price
+      description: Changes the product price to a non-negative amount.
+      parameters:
+        - name: productId
+          in: path
+          required: true
+          description: Product identifier.
+          schema:
+            type: string
+        - name: productPrice
+          in: query
+          required: true
+          description: New non-negative product price.
+          schema:
+            type: number
+            format: decimal
+      responses:
+        '200':
+          description: Price changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProductResponse'
+        '400':
+          description: Invalid price or missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Product not found
+components:
+  schemas:
+    CreateProductRequest:
+      type: object
+      required: [productName]
+      properties:
+        productName:
+          type: string
+        productCategory:
+          type: string
+        productPrice:
+          type: number
+          format: decimal
+        productStock:
+          type: integer
+        productRemark:
+          type: string
+    ProductResponse:
+      type: object
+      properties:
+        productId:
+          type: string
+        tenantId:
+          type: string
+        productCode:
+          type: string
+        productName:
+          type: string
+        productCategory:
+          type: string
+        productPrice:
+          type: number
+          format: decimal
+        productStock:
+          type: integer
+        productStatus:
+          type: string
+        productRemark:
+          type: string

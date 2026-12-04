@@ -7,6 +7,8 @@ servers:
 - url: http://127.0.0.1:18080
   description: Generated server url
 tags:
+- name: Product
+  description: Tenant-private product master data
 - name: Customer
   description: Tenant-private customer master data
 paths:
@@ -151,6 +153,167 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ApiResponseTenantView"
+  /api/v1/products:
+    get:
+      tags:
+      - Product
+      summary: List products
+      description: Lists products visible to the current tenant.
+      operationId: listProducts
+      responses:
+        "200":
+          description: Listed
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListProductView"
+        "400":
+          description: Missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListProductView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListProductView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListProductView"
+    post:
+      tags:
+      - Product
+      summary: Create a product
+      description: Registers a tenant-private product; the product starts in DRAFT
+        status.
+      operationId: createProduct
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProductRequest"
+        required: true
+      responses:
+        "200":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "400":
+          description: Invalid request or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+  /api/v1/products/{productId}/on-sale:
+    post:
+      tags:
+      - Product
+      summary: Put a product on sale
+      description: Sets product status to ON_SALE from DRAFT or OFF_SALE.
+      operationId: onSaleProduct
+      parameters:
+      - name: productId
+        in: path
+        description: Product identifier.
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: On sale
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "400":
+          description: Status conflict or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "404":
+          description: Product not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+  /api/v1/products/{productId}/off-sale:
+    post:
+      tags:
+      - Product
+      summary: Take a product off sale
+      description: Sets product status to OFF_SALE; order placement then rejects this
+        product.
+      operationId: offSaleProduct
+      parameters:
+      - name: productId
+        in: path
+        description: Product identifier.
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Off sale
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "400":
+          description: Status conflict or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "404":
+          description: Product not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
   /api/v1/outbox-events/{outboxEventId}/retry:
     post:
       tags:
@@ -1008,6 +1171,57 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ApiResponseTenantView"
+  /api/v1/products/{productId}/price:
+    patch:
+      tags:
+      - Product
+      summary: Change product price
+      description: Changes the product price to a non-negative amount.
+      operationId: changeProductPrice
+      parameters:
+      - name: productId
+        in: path
+        description: Product identifier.
+        required: true
+        schema:
+          type: string
+      - name: productPrice
+        in: query
+        description: New non-negative product price.
+        required: true
+        schema:
+          type: number
+      responses:
+        "200":
+          description: Price changed
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "400":
+          description: Invalid price or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "404":
+          description: Product not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
   /api/v1/customers/{customerId}/level:
     patch:
       tags:
@@ -1175,6 +1389,51 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ApiResponseTenantView"
+  /api/v1/products/{productId}:
+    get:
+      tags:
+      - Product
+      summary: Get a product by id
+      description: Returns one product visible to the current tenant.
+      operationId: getProduct
+      parameters:
+      - name: productId
+        in: path
+        description: Product identifier.
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "400":
+          description: Missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
+        "404":
+          description: Product not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseProductView"
   /api/v1/outbox-events:
     get:
       tags:
@@ -1517,6 +1776,56 @@ components:
           enum:
           - ACTIVE
           - SUSPENDED
+    CreateProductRequest:
+      type: object
+      properties:
+        productName:
+          type: string
+          minLength: 1
+        productCategory:
+          type: string
+        productPrice:
+          type: number
+        productStock:
+          type: integer
+          format: int32
+        productRemark:
+          type: string
+      required:
+      - productName
+    ApiResponseProductView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/ProductView"
+        traceId:
+          type: string
+    ProductView:
+      type: object
+      properties:
+        productId:
+          type: string
+        tenantId:
+          type: string
+        productCode:
+          type: string
+        productName:
+          type: string
+        productCategory:
+          type: string
+        productPrice:
+          type: number
+        productStock:
+          type: integer
+          format: int32
+        productStatus:
+          type: string
+        productRemark:
+          type: string
     ApiResponseOutboxEventView:
       type: object
       properties:
@@ -1595,6 +1904,8 @@ components:
         orderCustomerId:
           type: string
           minLength: 1
+        orderProductId:
+          type: string
         orderRemark:
           type: string
         orderItems:
@@ -2083,6 +2394,19 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/TenantView"
+        traceId:
+          type: string
+    ApiResponseListProductView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductView"
         traceId:
           type: string
     ApiResponseListOutboxEventView:

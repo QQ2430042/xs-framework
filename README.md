@@ -2,7 +2,7 @@
 
 基于 Spring Boot 4 / JDK 25 / JPA 的长期维护服务基座，采用 SDD（Spec-Driven Development）方式演进。同一套 `api-* / module-* / starter-* / app-*` 模块即可装配为**单体**，也可拆成**独立微服务**。
 
-> **交付状态（2026-12-05）**：主线 #17（ADR 0015）、#18（ADR 0016）、#19（ADR 0017）、#20（ADR 0018）均已推送至 `origin/main`（`ec526f4..a5b36bf`，2026-12-04，GitHub API 复核 `remote main = a5b36bf`）。主线 **#21「customer 客户域 + order 跨域校验」（ADR 0019，FP1–FP4）本地完成、待推送**。当前 HEAD 一律以 `git rev-parse main` 为准。历史通过 merge commit 与远程基线 `410f353` 接通，未使用 force push、未丢失远程历史。清单、接通方式与推送通道说明见 `docs/spec/DELIVERY_STATUS.md`。
+> **交付状态（2026-12-05）**：主线 #17（ADR 0015）、#18（ADR 0016）、#19（ADR 0017）、#20（ADR 0018）均已推送至 `origin/main`（`ec526f4..a5b36bf`，2026-12-04，GitHub API 复核 `remote main = a5b36bf`）。主线 **#21「customer 客户域 + order 跨域校验」（ADR 0019）与 #22「product 商品域 + 第二个跨域校验接缝」（ADR 0020，FP1–FP4）本地完成、待推送**。当前 HEAD 一律以 `git rev-parse main` 为准。历史通过 merge commit 与远程基线 `410f353` 接通，未使用 force push、未丢失远程历史。清单、接通方式与推送通道说明见 `docs/spec/DELIVERY_STATUS.md`。
 
 ## 技术基线
 
@@ -21,11 +21,11 @@
 ## 模块一览
 
 - `xs-common-core` — 零框架内核：统一响应、错误码、租户上下文、`TraceContext` 链路标识、`AuthPrincipal` 身份、`ServiceTokenSupplier` M2M 端口、ID 生成
-- `xs-api-user` / `xs-api-tenant` / `xs-api-auth` / `xs-api-audit` / `xs-api-config` / `xs-api-authz` / `xs-api-order` / `xs-api-customer` / `xs-api-outbox` — 领域端口与 DTO（纯 Java，无框架注解）
+- `xs-api-user` / `xs-api-tenant` / `xs-api-auth` / `xs-api-audit` / `xs-api-config` / `xs-api-authz` / `xs-api-order` / `xs-api-customer` / `xs-api-product` / `xs-api-outbox` — 领域端口与 DTO（纯 Java，无框架注解）
 - `xs-starter-web` / `xs-starter-data` / `xs-starter-outbox` / `xs-starter-cache` — Web / 数据 / 事务性 outbox / 租户感知缓存横切（`BaseEntity` 租户私有、`GlobalEntity` 控制面全局、`TraceIdFilter` + MDC、`TenantAwareKeyGenerator` 按 tenantId 隔离缓存键）
-- `xs-module-user` / `xs-module-tenant` / `xs-module-auth` / `xs-module-audit` / `xs-module-config` / `xs-module-authz` / `xs-module-order` / `xs-module-customer` — 领域垂直切片：Entity / Repository / Service / Controller + Flyway
+- `xs-module-user` / `xs-module-tenant` / `xs-module-auth` / `xs-module-audit` / `xs-module-config` / `xs-module-authz` / `xs-module-order` / `xs-module-customer` / `xs-module-product` — 领域垂直切片：Entity / Repository / Service / Controller + Flyway
 - `xs-adapter-user-http` / `xs-adapter-audit-http` — HTTP 声明式远程适配器（`@HttpExchange` + `RestClient`），租户头与链路头透传，生产模式自动附加 M2M 服务令牌
-- `xs-app-monolith`（18080）、`xs-app-user`（18081）、`xs-app-tenant`（18082）、`xs-app-auth`（18083）、`xs-app-audit`（18084）、`xs-app-config`（18085）、`xs-app-authz`（18086）、`xs-app-order`（18087）、`xs-app-console`（18088）、`xs-app-customer`（18089） — 十种装配；**九种装配现均提供生产 JWT profile**。console 在 `/` 同源托管静态控制台 UI（含内置登录页，ADR 0016）并提供生产 JWT profile（ADR 0014）；order 采用 claims 模式 RBAC（ADR 0015）；authz 走 local 判定、user 走 claims 判定、tenant/audit/config 仅验签（ADR 0016）
+- `xs-app-monolith`（18080）、`xs-app-user`（18081）、`xs-app-tenant`（18082）、`xs-app-auth`（18083）、`xs-app-audit`（18084）、`xs-app-config`（18085）、`xs-app-authz`（18086）、`xs-app-order`（18087）、`xs-app-console`（18088）、`xs-app-customer`（18089）、`xs-app-product`（18090） — 十一种装配；**各装配均提供生产 JWT profile**。console 在 `/` 同源托管静态控制台 UI（含内置登录页，ADR 0016）并提供生产 JWT profile（ADR 0014）；order 采用 claims 模式 RBAC（ADR 0015）；authz 走 local 判定、user 走 claims 判定、tenant/audit/config 仅验签（ADR 0016）
 - `xs-tests/xs-arch-tests` / `xs-tests/xs-integration-tests` — ArchUnit 边界门禁 + HTTP 全链路测试
 
 完整职责表：`docs/spec/MODULE_CATALOG.md`（初始基线快照；最新清单见 `docs/spec/VISION.md`）。
@@ -36,7 +36,7 @@
 # 门禁全套（enforcer → 依赖基线 → 编译测试 → OpenAPI lint/覆盖/漂移 → 密钥扫描）
 bash scripts/ci/verify.sh
 
-# 一键演示：构建九种装配 → 启动三个基线服务 → 冒烟 → 停止
+# 一键演示：构建十一种装配 → 启动三个基线服务 → 冒烟 → 停止
 bash scripts/deploy/demo.sh
 
 # 手动启动单体并调用（带上自定义链路标识，响应头与响应体都会回显）
@@ -113,7 +113,7 @@ XS_CONSOLE_URL=http://127.0.0.1:18088 \
 
 ### 全装配生产化 + UI 登录（ADR 0016）
 
-其余六个独立装配现也支持 prod profile，九种装配全部具备生产 JWT 能力：
+其余独立装配现也支持 prod profile，十一种装配全部具备生产 JWT 能力：
 
 - **auth**（签发源）：整包扫描 auth module，prod 下自动激活验签链；bootstrap 端点（login/refresh/credentials/keys）仍信任 header，其余 `/api/v1/**` 无 token 401。
 - **authz**：自身持有 RBAC 表，`AuthorizationInterceptor` 走 `local` 实时判定；仅显式装配三件套（JwtSigner/SigningKeyProvider/JwtTenantFilter）。
@@ -135,6 +135,12 @@ XS_CONSOLE_URL=http://127.0.0.1:18088 \
 
 **跨域校验**是本域的架构验证价值：`OrderService` 只依赖 `com.xsframework.api.customer.CustomerPort`（从不 import 实现），下单时调用 `requireActiveCustomer` 校验客户存在且 ACTIVE——不存在返回 404、DISABLED 返回 400。通过 `xs.customer.order-validation-enabled`（默认 `true`）开关控制，order-only 装配无 `CustomerPort` bean 时自动跳过，既有测试显式关闭保持向后兼容。顺带修复框架缺陷：`GlobalExceptionHandler` 补 `@Valid` 失败（`MethodArgumentNotValidException` / `ConstraintViolationException`）→ HTTP 400，此前为 500。规格见 `docs/spec/customer/create-customer.spec.md`，设计见 `docs/adr/0019-customer-domain.md`。
 
+### product 商品域 + 第二个跨域校验接缝（ADR 0020）
+
+第三个真实业务域 `product`：纯 Java 端口 `xs-api-product`（`ProductPort` / `CreateProductCommand` / `ProductView` / `ProductStatus`）、垂直切片 `xs-module-product`（`st_product` V19/V20，租户私有 RLS）、独立装配 `xs-app-product`（18090，dev/H2 + pg + prod 三 profile）。商品建档即 `DRAFT`，支持 `on-sale` / `off-sale` 生命周期切换与 `changePrice`；4 个权限点（seed）+ 4 类 outbox/审计事件。
+
+**第二个跨域接缝**：`CreateOrderCommand` 新增可选 `orderProductId`（JSON 契约向后兼容，不改订单表结构）；`OrderService` 只依赖 `com.xsframework.api.product.ProductPort`，当 `orderProductId` 非空时调用 `requireOnSaleProduct` 校验商品存在且 ON_SALE——不存在返回 404、非 ON_SALE 返回 400。通过 `xs.product.order-validation-enabled`（默认 `true`）开关控制，空值跳过以兼容所有未传该字段的既有调用，order-only 装配无 `ProductPort` bean 时亦自动跳过。至此 `api-*` 接缝由第三个独立业务域复用，并在 order 内形成 customer、product 两条跨域校验。规格见 `docs/spec/product/create-product.spec.md`，设计见 `docs/adr/0020-product-domain.md`。
+
 ### PG RLS 自动化隔离（ADR 0018）
 
 `TenantRlsIsolationTest` 把 W04 剩余五条 DB 路径从手工脚本固化为 CI 自动化：Testcontainers 启动 PG17-alpine，`@DynamicPropertySource` 覆盖 H2 数据源并启用 `rls-enabled=true`。双角色纪律是关键——应用 DataSource 用 owner（superuser）跑 Flyway V1–V16（建 `xs_console` 角色与 policy），隔离断言走普通角色 `xs_tenant_app` 并经生产 `TenantRlsDataSource` 绑定 `app.tenant_id`（`FORCE RLS` 对 superuser 无效，普通角色断言才有意义）；授权放在 `@BeforeEach`（Flyway 迁移完成后）避免空授权。5 用例覆盖迁移基线、JdbcClient 逐租户可见性、native 跨租户谓词归零、WITH CHECK 拒绝越权写（断言错误源自 RLS）、batch sentinel 跨租户发现不泄漏。无 Docker 时 `disabledWithoutDocker=true` 自动跳过；`testcontainers.properties` 把 ryuk 镜像映射到 daocloud 源规避 docker.io 超时。实现期还修复了真实生产缺陷：Flyway 12 拆分数据库支持模块，9 个装配补齐 `flyway-database-postgresql`，否则真实 PG 迁移报 `Unsupported Database: PostgreSQL 17.12`。规格见 `docs/spec/cache/pg-rls-isolation.spec.md`，设计见 `docs/adr/0018-pg-rls-automated-isolation.md`。
@@ -145,15 +151,15 @@ XS_CONSOLE_URL=http://127.0.0.1:18088 \
 - 目标与已定口径：`docs/spec/VISION.md`、`docs/adr/0006-five-architecture-calibers.md`
 - 交付 / Git 同步状态：`docs/spec/DELIVERY_STATUS.md`（已推送功能清单、历史接通方式与推送通道说明）
 - CI 门禁规则：`docs/spec/CI_GATES.md`
-- GWT 用例：`docs/spec/user/create-user.spec.md`、`docs/spec/tenant/manage-tenant.spec.md`、`docs/spec/order/create-order.spec.md`、`docs/spec/customer/create-customer.spec.md`、`docs/spec/outbox/manage-outbox.spec.md`、`docs/spec/observability/trace-propagation.spec.md`、`docs/spec/authz/production-profile.spec.md`、`docs/spec/authz/business-service-jwt.spec.md`、`docs/spec/authz/standalone-services-production.spec.md`、`docs/spec/cache/tenant-cache-isolation.spec.md`、`docs/spec/cache/pg-rls-isolation.spec.md`
+- GWT 用例：`docs/spec/user/create-user.spec.md`、`docs/spec/tenant/manage-tenant.spec.md`、`docs/spec/order/create-order.spec.md`、`docs/spec/customer/create-customer.spec.md`、`docs/spec/product/create-product.spec.md`、`docs/spec/outbox/manage-outbox.spec.md`、`docs/spec/observability/trace-propagation.spec.md`、`docs/spec/authz/production-profile.spec.md`、`docs/spec/authz/business-service-jwt.spec.md`、`docs/spec/authz/standalone-services-production.spec.md`、`docs/spec/cache/tenant-cache-isolation.spec.md`、`docs/spec/cache/pg-rls-isolation.spec.md`
 - authored OpenAPI：`docs/spec/openapi/`，运行时契约：`docs/api/openapi.{yaml,json}`
 
 ## 已知边界
 
-- 全套 **95 个测试**（91 integration + 4 ArchUnit）通过：ADR 0013 的 16 个回归用例、ADR 0014 的 3 个生产 profile 集成用例、ADR 0015 的 4 个权限快照单测 + 1 个 claims 集成用例 + 6 个服务令牌传播用例 + 6 个可选 `AuthzPort` 单测、ADR 0016 的 1 个 UI 登录面板集成用例、ADR 0017 的 6 个缓存隔离用例、ADR 0018 的 5 个 PG RLS 数据路径用例、ADR 0019 的 6 个客户域用例 + 4 个 order↔customer 联动用例。当前 observability 只做链路关联，不含 Micrometer/OTel 指标与 tracing exporter；UI 已提供内置登录页（ADR 0016），token 由控制面签发并本地持久化。
+- 全套 **105 个测试**（101 integration + 4 ArchUnit）通过：ADR 0013 的 16 个回归用例、ADR 0014 的 3 个生产 profile 集成用例、ADR 0015 的 4 个权限快照单测 + 1 个 claims 集成用例 + 6 个服务令牌传播用例 + 6 个可选 `AuthzPort` 单测、ADR 0016 的 1 个 UI 登录面板集成用例、ADR 0017 的 6 个缓存隔离用例、ADR 0018 的 5 个 PG RLS 数据路径用例、ADR 0019 的 6 个客户域用例 + 4 个 order↔customer 联动用例、ADR 0020 的 6 个商品域用例 + 4 个 order↔product 联动用例。当前 observability 只做链路关联，不含 Micrometer/OTel 指标与 tracing exporter；UI 已提供内置登录页（ADR 0016），token 由控制面签发并本地持久化。
 - W04 六路径租户隔离均已固化为自动化用例：五条 DB 路径由 ADR 0018 的 `TenantRlsIsolationTest` 在 Testcontainers **PostgreSQL 17.12** 上以普通角色实测（迁移基线、JdbcClient、native、WITH CHECK、batch sentinel，纳入 `mvn clean verify`，无 Docker 时自动跳过）；**cache 路径由 ADR 0017 的 `xs-starter-cache` 经 6 个自动化用例验证**（同租户命中、跨租户不串值、fail-fast）。同期修复 Flyway 12 数据库支持模块拆分导致的真实 PG 迁移失败：9 个装配补齐 `flyway-database-postgresql`。文档目标版本仍写 PG19，需 PG19 镜像可用后对六路径复测才转阻断；Docker 冒烟（W05）、OWASP 扫描（W03）仍未接入。
 - outbox 与服务拆分已完成（ADR 0003 / ADR 0012）：`st_outbox_event`（V15/V16）、`PENDING → PUBLISHED / PENDING / FAILED` 状态机与手动重投、order 写入同事务埋点、`xs-adapter-audit-http`、`xs-app-console`（18088）、`xs-app-order` remote 模式（定时 relay + 远程审计投递）。双进程冒烟与真实 PG 冒烟均通过，生产模式下远程写入改用 M2M 服务令牌（ADR 0015）。
-- 九种装配现已全部支持生产 JWT 模式：console（ADR 0014）用 `local` 实时判定并 seed 7 个权限点（全局权限字典受 RLS 保护，不能用 Flyway 插入，PG 上以 `SET LOCAL ROLE xs_console` 写入）；order（ADR 0015）与 user（ADR 0016）无本地 authz 库，改用 JWT `perms` 快照的 `claims` 判定，order 另带 M2M 服务令牌；authz（ADR 0016）走 `local` 判定；tenant/audit/config（ADR 0016）仅验签 + tenant 注入；auth（ADR 0016）作为签发源保留 bootstrap header 信任。
+- 十一种装配现已全部支持生产 JWT 模式：console（ADR 0014）用 `local` 实时判定并 seed 权限点（全局权限字典受 RLS 保护，不能用 Flyway 插入，PG 上以 `SET LOCAL ROLE xs_console` 写入）；order（ADR 0015）与 user（ADR 0016）无本地 authz 库，改用 JWT `perms` 快照的 `claims` 判定，order 另带 M2M 服务令牌；authz（ADR 0016）走 `local` 判定；tenant/audit/config（ADR 0016）仅验签 + tenant 注入；auth（ADR 0016）作为签发源保留 bootstrap header 信任；customer（ADR 0019）与 product（ADR 0020）走 claims 判定 + `svc:<domain>` M2M 服务令牌。
 - auth 域已完成登录/刷新/登出/密钥轮转（ADR 0007），audit/config 已完成（ADR 0008），JWT 验签过滤器已落地（ADR 0009）：`allow-header=false` 时从 JWT 的 `tid` claim 建立 `TenantContext`，伪造 header 无法越权；bootstrap 认证端点仍信任 header（登录时无 token）。生产用 `--spring.profiles.active=prod`。
 - authorization 授权域已完成（ADR 0010）：完整 RBAC 四表（V11/V12）、`@RequirePermission` 注解 + 拦截器，生产 JWT 模式下标注端点 deny-by-default（无权限 403）；dev header 模式不强制。授权管理端点不进 header 白名单，需 JWT 调用。ADR 0015 起拦截器支持 `local` / `claims` 双模式与可选 `AuthzPort`。
 - order 首个业务域已完成（ADR 0011）：`st_order` + `st_order_item`（V13/V14）、金额由明细汇总、`CREATED -> PAID/CANCELLED` 状态流转、`@RequirePermission` 标注与审计事件，monolith 与 `xs-app-order`（18087）双装配。ADR 0015 后 `xs-app-order` 在 prod profile 下装配最小安全 bean 集（`JwtTenantFilter` + claims 模式拦截器 + `ServiceTokenIssuer`），全链路强制不再只限于 monolith。
