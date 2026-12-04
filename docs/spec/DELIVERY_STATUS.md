@@ -1,7 +1,7 @@
 # 交付与 Git 同步状态（Delivery Status）
 
 - 最后核对：2026-12-03
-- 结论：主线 #17（ADR 0015）、#18（ADR 0016）及文档更新 commit `ec526f4` **已推送到 `origin/main`**。含 8 个功能域 commit、历史连接 merge `f6c20c5`、远程基线 `410f353` 的完整历史。#18 曾因 PAT 清理短暂本地待推，用户重新提供最小权限 classic PAT（`public_repo`）后，6 个 commit 于 2026-12-03 一次性 fast-forward 推送成功（`unpack ok` / `ok refs/heads/main`，带认证复核 `remote main = 81687fd`）。主线 **#19「租户感知缓存隔离」（ADR 0017，见 2.3 节）与 #20「PG RLS 自动化隔离」（ADR 0018，见 2.4 节）均为本地提交、待统一推送**——用户明确「先不推送了，继续干代码」，按此安排暂留本地。当前 sha 一律以 `git rev-parse main` 为准。
+- 结论：主线 #17（ADR 0015）、#18（ADR 0016）、#19（ADR 0017）、#20（ADR 0018）及全部文档更新 **均已推送到 `origin/main`**。含 8 个功能域 commit、历史连接 merge `f6c20c5`、远程基线 `410f353` 的完整历史。#18 曾因 PAT 清理短暂本地待推，用户重新提供最小权限 classic PAT（`public_repo`）后，6 个 commit 于 2026-12-03 一次性 fast-forward 推送成功（`unpack ok` / `ok refs/heads/main`，带认证复核 `remote main = 81687fd`）。主线 **#19（ADR 0017，见 2.3 节）与 #20（ADR 0018，见 2.4 节）共 4 个 commit 于 2026-12-04 一次性 fast-forward 推送成功**（`ec526f4..a5b36bf`，GitHub API 复核 `remote main = a5b36bf`）；期间 git 网关多次 502，重试后第 2 次成功。当前 sha 一律以 `git rev-parse main` 为准。
 - 本文是「交付状态 / 历史如何接通 / 推送通道注意事项」的单一事实来源。功能能力本身见 `VISION.md` 与各 ADR。
 
 ## 1. 仓库与同步事实
@@ -64,9 +64,9 @@
 
 全量测试 74 tests（70 integration + 4 ArchUnit）0 失败；G05/G06/G07 契约门禁不变（#18 未改 Controller / OpenAPI 路径）。推送前远程 `main` 为 `550d526`（#17 FP4），推送后 `550d526 → 81687fd`，`git rev-list --count origin/main..HEAD = 0`，本地与远程一致。随后文档提交 `ec526f4` 将 #18 标记已推送，同样已上线。
 
-### 2.3 主线 #19：租户感知缓存隔离（ADR 0017，本地提交待推送）
+### 2.3 主线 #19：租户感知缓存隔离（ADR 0017，已推送）
 
-用户确认下一步做「多租户 cache 隔离」，并锁定设计：Caffeine 进程内缓存 + `TenantAwareKeyGenerator`（key 前缀含 tenantId）+ 无上下文 fail-fast（不用 sentinel）。按用户「先不推送了，继续干代码」安排，FP1–FP4 每完成一个即本地 commit，暂不推送，待统一发 token 后一次性推送。
+用户确认下一步做「多租户 cache 隔离」，并锁定设计：Caffeine 进程内缓存 + `TenantAwareKeyGenerator`（key 前缀含 tenantId）+ 无上下文 fail-fast（不用 sentinel）。FP1–FP4 每完成一个即本地 commit，2026-12-04 与 #20 一并统一推送（`fe9fde2` / `ec1de33`）。
 
 | 功能点 | Commit | 内容 | 验证 |
 |---|---|---|---|
@@ -77,9 +77,9 @@
 
 全量测试 **80 tests**（76 integration + 4 ArchUnit）0 失败；G05/G06/G07 契约门禁不变（#19 未改 Controller / OpenAPI 路径），仍为 `8 specs / 28 paths / 36 operations`。G03 基线新增 `xs-starter-cache` 模块及其 Caffeine / Spring Cache 依赖树。
 
-### 2.4 主线 #20：PG RLS 自动化隔离（ADR 0018，本地提交待推送）
+### 2.4 主线 #20：PG RLS 自动化隔离（ADR 0018，已推送）
 
-用户选择「W04 六路径自动化固化」的「Testcontainers + PG17」方案：cache 路径已由 ADR 0017 的 6 用例覆盖，本阶段把剩下五条 DB 路径从手工 PG 脚本固化为 CI 自动化用例。按「先不推送了，继续干代码」，FP1–FP3 本地提交，待统一推送。
+用户选择「W04 六路径自动化固化」的「Testcontainers + PG17」方案：cache 路径已由 ADR 0017 的 6 用例覆盖，本阶段把剩下五条 DB 路径从手工 PG 脚本固化为 CI 自动化用例。FP1–FP3 本地提交，2026-12-04 与 #19 一并统一推送（`1098608` / `a5b36bf`）。
 
 | 功能点 | Commit | 内容 | 验证 |
 |---|---|---|---|
@@ -132,3 +132,4 @@
 - 2026-12-03 00:13：文档提交 `ec526f4` 标记 #18 已推送，首轮 6 次 try 全 502、等待后重试第 5 次成功，`remote main = ec526f4`；随后按用户「先不推送了，继续干代码」清理全部临时凭据。
 - 2026-12-03 00:25：主线 #19（ADR 0017 租户感知缓存隔离）启动，方向与设计经用户锁定（Caffeine + key 前缀 + fail-fast），FP1–FP4 本地完成、待统一推送。
 - 2026-12-03 07:30：主线 #20（ADR 0018 PG RLS 自动化隔离）启动，用户在「W04 六路径固化」中选定「Testcontainers + PG17」方案。实现期暴露并修复真实生产缺陷——Flyway 12 拆分数据库支持模块，9 个装配缺 `flyway-database-postgresql` 导致真实 PG 迁移失败；以双角色纪律（superuser 迁移 / 普通角色断言）保证 `FORCE RLS` 断言有效。5 用例全绿，全量 85 tests 0 失败，8/8 门禁通过；本地提交待统一推送。
+- 2026-12-04 23:35：用户提供 token，主线 #19（2 commit）+ #20（2 commit）共 4 个本地 commit 一次性 fast-forward 推送成功（`ec526f4..a5b36bf`）；`git ls-remote` 多次 502、GitHub API 复核 `remote main = a5b36bf`；推送走显式带认证 URL（`x-access-token`），未写入 remote 配置、无凭据残留；随后同步 README / VISION / DELIVERY_STATUS 的「已推送」状态。

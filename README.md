@@ -2,7 +2,7 @@
 
 基于 Spring Boot 4 / JDK 25 / JPA 的长期维护服务基座，采用 SDD（Spec-Driven Development）方式演进。同一套 `api-* / module-* / starter-* / app-*` 模块即可装配为**单体**，也可拆成**独立微服务**。
 
-> **交付状态（2026-12-03）**：主线 #17「业务面 JWT 生产化」（FP1–FP4，`f077fb0`…`550d526`）与主线 #18「九装配生产化 + UI 登录」（ADR 0016，FP1–FP6，`d791d25`…`81687fd`）均已全部推送至 `origin/main`。主线 #19「租户感知缓存隔离」（ADR 0017）与 #20「PG RLS 自动化隔离」（ADR 0018）已本地完成、待统一推送（按用户「先不推送」安排）。当前 HEAD 一律以 `git rev-parse main` 为准。历史通过 merge commit 与远程基线 `410f353` 接通，未使用 force push、未丢失远程历史。清单、接通方式与推送通道说明见 `docs/spec/DELIVERY_STATUS.md`。
+> **交付状态（2026-12-04）**：主线 #17「业务面 JWT 生产化」（FP1–FP4，`f077fb0`…`550d526`）、#18「九装配生产化 + UI 登录」（ADR 0016，FP1–FP6，`d791d25`…`81687fd`）、#19「租户感知缓存隔离」（ADR 0017，`fe9fde2` / `ec1de33`）与 #20「PG RLS 自动化隔离」（ADR 0018，`1098608` / `a5b36bf`）均已全部推送至 `origin/main`。2026-12-04 一次性 fast-forward 推送 4 个 commit（`ec526f4..a5b36bf`），GitHub API 复核 `remote main = a5b36bf`。当前 HEAD 一律以 `git rev-parse main` 为准。历史通过 merge commit 与远程基线 `410f353` 接通，未使用 force push、未丢失远程历史。清单、接通方式与推送通道说明见 `docs/spec/DELIVERY_STATUS.md`。
 
 ## 技术基线
 
