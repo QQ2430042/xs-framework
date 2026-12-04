@@ -1,0 +1,206 @@
+openapi: 3.1.0
+info:
+  title: Customer API
+  description: 'Contract for the customer business domain: tenant-private customer master data.'
+  version: 1.0.0
+paths:
+  /api/v1/customers:
+    post:
+      tags: [Customer]
+      operationId: createCustomer
+      summary: Create a customer
+      description: Registers a tenant-private customer; the customer starts in ACTIVE status.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCustomerRequest'
+      responses:
+        '200':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          description: Invalid request or missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+    get:
+      tags: [Customer]
+      operationId: listCustomers
+      summary: List customers
+      description: Lists customers visible to the current tenant.
+      responses:
+        '200':
+          description: Listed
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          description: Missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+  /api/v1/customers/{customerId}:
+    get:
+      tags: [Customer]
+      operationId: getCustomer
+      summary: Get a customer by id
+      description: Returns one customer visible to the current tenant.
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          description: Customer identifier.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          description: Missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Customer not found
+  /api/v1/customers/{customerId}/activate:
+    post:
+      tags: [Customer]
+      operationId: activateCustomer
+      summary: Activate a customer
+      description: Sets customer status to ACTIVE.
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          description: Customer identifier.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Activated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          description: Missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Customer not found
+  /api/v1/customers/{customerId}/disable:
+    post:
+      tags: [Customer]
+      operationId: disableCustomer
+      summary: Disable a customer
+      description: Sets customer status to DISABLED; order placement then rejects this customer.
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          description: Customer identifier.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Disabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          description: Missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Customer not found
+  /api/v1/customers/{customerId}/level:
+    patch:
+      tags: [Customer]
+      operationId: changeCustomerLevel
+      summary: Change customer level
+      description: Changes the customer tier to NORMAL, VIP or SVIP.
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          description: Customer identifier.
+          schema:
+            type: string
+        - name: customerLevel
+          in: query
+          required: true
+          description: Target customer tier NORMAL, VIP or SVIP.
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Level changed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerResponse'
+        '400':
+          description: Invalid level or missing tenant context
+        '401':
+          description: Unauthenticated
+        '403':
+          description: Forbidden
+        '404':
+          description: Customer not found
+components:
+  schemas:
+    CreateCustomerRequest:
+      type: object
+      required: [customerName]
+      properties:
+        customerName:
+          type: string
+        customerLevel:
+          type: string
+        customerPhone:
+          type: string
+        customerEmail:
+          type: string
+        customerRemark:
+          type: string
+    CustomerResponse:
+      type: object
+      properties:
+        customerId:
+          type: string
+        tenantId:
+          type: string
+        customerCode:
+          type: string
+        customerName:
+          type: string
+        customerLevel:
+          type: string
+        customerStatus:
+          type: string
+        customerPhone:
+          type: string
+        customerEmail:
+          type: string
+        customerRemark:
+          type: string

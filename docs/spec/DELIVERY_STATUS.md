@@ -1,7 +1,7 @@
 # 交付与 Git 同步状态（Delivery Status）
 
-- 最后核对：2026-12-03
-- 结论：主线 #17（ADR 0015）、#18（ADR 0016）、#19（ADR 0017）、#20（ADR 0018）及全部文档更新 **均已推送到 `origin/main`**。含 8 个功能域 commit、历史连接 merge `f6c20c5`、远程基线 `410f353` 的完整历史。#18 曾因 PAT 清理短暂本地待推，用户重新提供最小权限 classic PAT（`public_repo`）后，6 个 commit 于 2026-12-03 一次性 fast-forward 推送成功（`unpack ok` / `ok refs/heads/main`，带认证复核 `remote main = 81687fd`）。主线 **#19（ADR 0017，见 2.3 节）与 #20（ADR 0018，见 2.4 节）共 4 个 commit 于 2026-12-04 一次性 fast-forward 推送成功**（`ec526f4..a5b36bf`，GitHub API 复核 `remote main = a5b36bf`）；期间 git 网关多次 502，重试后第 2 次成功。当前 sha 一律以 `git rev-parse main` 为准。
+- 最后核对：2026-12-05
+- 结论：主线 #17（ADR 0015）、#18（ADR 0016）、#19（ADR 0017）、#20（ADR 0018）及全部文档更新 **均已推送到 `origin/main`**。含 8 个功能域 commit、历史连接 merge `f6c20c5`、远程基线 `410f353` 的完整历史。#18 曾因 PAT 清理短暂本地待推，用户重新提供最小权限 classic PAT（`public_repo`）后，6 个 commit 于 2026-12-03 一次性 fast-forward 推送成功（`unpack ok` / `ok refs/heads/main`，带认证复核 `remote main = 81687fd`）。主线 **#19（ADR 0017，见 2.3 节）与 #20（ADR 0018，见 2.4 节）共 4 个 commit 于 2026-12-04 一次性 fast-forward 推送成功**（`ec526f4..a5b36bf`，GitHub API 复核 `remote main = a5b36bf`）；期间 git 网关多次 502，重试后第 2 次成功。主线 **#21「customer 客户域 + 跨域校验」（ADR 0019，见 2.5 节）本地完成、待推送**。当前 sha 一律以 `git rev-parse main` 为准。
 - 本文是「交付状态 / 历史如何接通 / 推送通道注意事项」的单一事实来源。功能能力本身见 `VISION.md` 与各 ADR。
 
 ## 1. 仓库与同步事实
@@ -89,6 +89,19 @@
 
 全量测试 **85 tests**（80 原有 + 5 新增；81 integration + 4 ArchUnit）0 失败；G05/G06/G07 契约门禁不变（#20 未改 Controller / OpenAPI 路径），仍为 `8 specs / 28 paths / 36 operations`。G03 基线新增 Testcontainers 依赖树与各装配的 `flyway-database-postgresql`。W04 仍为观察态：自动化跑在 PG17.12，PG19 复测为转阻断的剩余条件。
 
+### 2.5 主线 #21：customer 客户域 + order 跨域校验（ADR 0019，本地提交待推送）
+
+用户选择「补充业务功能」中的 **customer 客户域**，并锁定两项设计：客户建档即 ACTIVE；order 下单时通过 port 校验客户存在且 ACTIVE。按此前纪律 FP1–FP4 本地提交，待统一推送。
+
+| 功能点 | 内容 | 验证 |
+|---|---|---|
+| FP1 | `xs-api-customer` / `xs-module-customer` / `xs-app-customer` 三模块（root pom + BOM 注册）；`st_customer` V17 common / V18 pg RLS；Entity/Repository/Service/Controller 六端点；app dev/H2 + pg + prod 三 profile | 三模块 BUILD SUCCESS |
+| FP2 | monolith 装配 customer；`PermissionPointSeeder` 加 4 个 customer 权限点；新增 `CUSTOMER_LEVEL_INVALID` / `CUSTOMER_NOT_ACTIVE` 错误码；order 通过 `CustomerPort.requireActiveCustomer` 跨域校验（opt-in 开关 `xs.customer.order-validation-enabled`，默认 true） | 12 个既有 order/outbox 测试显式关开关后全绿 |
+| FP3 | `CustomerApiIntegrationTest` 6 用例（生命周期/等级/租户隔离/outbox 事件）+ `OrderCustomerValidationIntegrationTest` 4 用例（ACTIVE 通过/不存在 404/DISABLED 400/租户隔离） | 10/10 通过；修复 `GlobalExceptionHandler` Bean Validation 500→400 |
+| FP4 | `docs/spec/openapi/customer-api.yaml` + 运行时契约重生成；GWT `docs/spec/customer/create-customer.spec.md`；ADR 0019；README/VISION/CI_GATES/本文写回；G03 基线 +212 行 | `verify.sh` 8/8 全绿，95 tests 0 失败，G06 `9 specs / 33 paths / 42 operations`，G07 零漂移，W02 clean |
+
+全量测试 **95 tests**（91 integration + 4 ArchUnit）0 失败；G05/G06/G07 契约门禁更新为 `9 specs / 33 paths / 42 operations` 并全绿。W04 仍为观察态（PG19 复测为转阻断剩余条件）；W03（OWASP，用户明确暂缓）、W05（Docker 冒烟）、真实 outbox broker 仍未接入。
+
 ## 3. 历史是如何接通的
 
 - 本地原为 `git init` 从 `codeload.github.com/.../main` 快照重建的**孤立根提交** `e57bd0d`，与远程 `410f353` **无共同祖先**；这不是「落后 N 个提交」，而是两棵独立历史树。
@@ -133,3 +146,4 @@
 - 2026-12-03 00:25：主线 #19（ADR 0017 租户感知缓存隔离）启动，方向与设计经用户锁定（Caffeine + key 前缀 + fail-fast），FP1–FP4 本地完成、待统一推送。
 - 2026-12-03 07:30：主线 #20（ADR 0018 PG RLS 自动化隔离）启动，用户在「W04 六路径固化」中选定「Testcontainers + PG17」方案。实现期暴露并修复真实生产缺陷——Flyway 12 拆分数据库支持模块，9 个装配缺 `flyway-database-postgresql` 导致真实 PG 迁移失败；以双角色纪律（superuser 迁移 / 普通角色断言）保证 `FORCE RLS` 断言有效。5 用例全绿，全量 85 tests 0 失败，8/8 门禁通过；本地提交待统一推送。
 - 2026-12-04 23:35：用户提供 token，主线 #19（2 commit）+ #20（2 commit）共 4 个本地 commit 一次性 fast-forward 推送成功（`ec526f4..a5b36bf`）；`git ls-remote` 多次 502、GitHub API 复核 `remote main = a5b36bf`；推送走显式带认证 URL（`x-access-token`），未写入 remote 配置、无凭据残留；随后同步 README / VISION / DELIVERY_STATUS 的「已推送」状态。
+- 2026-12-05 00:10：排除 W03（OWASP，用户明确不需要，NVD 无 key 首次同步 20-40 分钟），转向补充业务功能。用户选 customer 客户域，锁定「ACTIVE 初始」+「order 下单校验客户」。主线 #21（ADR 0019）FP1–FP4 完成：十种装配、10 个新测试、95 tests 全绿、8/8 门禁、G06 `9 specs / 33 paths / 42 operations`；顺带修复 `GlobalExceptionHandler` 的 Bean Validation 500→400 框架缺陷。用户授权「过程中不需再确认」，本阶段自主决断推进；本地提交待推送。

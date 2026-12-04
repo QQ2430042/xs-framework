@@ -96,6 +96,18 @@ Version: 1.0.0
 
 未完成项：W04 文档目标版本仍为 PG19，当前自动化跑在 PG17.12；六路径已全部自动化，待 PG19 镜像可用后复跑即可转阻断。手工脚本记录（4.2 节）保留作为历史佐证。
 
+### 4.4 主线 #21 契约变化（ADR 0019，2026-12-05）
+
+customer 业务域（第二个数据面纵切）纳入门禁，契约口径更新：
+
+| 项 | 变化 |
+|---|---|
+| G03 基线 | 新增 `xs-api-customer` / `xs-module-customer` / `xs-app-customer` 三个模块依赖树（212 行） |
+| G05 | `verify.sh` 的 lint 与 preflight 纳入 `docs/spec/openapi/customer-api.yaml`（6 个 operation） |
+| G06 | 从 `8 specs / 28 paths / 36 operations` 增至 `9 specs / 33 paths / 42 operations`（customer 5 paths / 6 operations） |
+| G07 | `docs/api/openapi.yaml` 重生成，含 customer 运行时契约；boot jar 抓 `/v3/api-docs.yaml` 比对零漂移 |
+| G04 | 全量 **95 tests**（91 integration + 4 ArchUnit）0 失败：新增 `CustomerApiIntegrationTest` 6 用例 + `OrderCustomerValidationIntegrationTest` 4 用例 |
+
 ## 5. 变更流程
 
 ### 5.1 普通功能变更

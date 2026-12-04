@@ -6,6 +6,9 @@ info:
 servers:
 - url: http://127.0.0.1:18080
   description: Generated server url
+tags:
+- name: Customer
+  description: Tenant-private customer master data
 paths:
   /api/v1/config-items/{configItemId}:
     put:
@@ -397,6 +400,167 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ApiResponseOrderView"
+  /api/v1/customers:
+    get:
+      tags:
+      - Customer
+      summary: List customers
+      description: Lists customers visible to the current tenant.
+      operationId: listCustomers
+      responses:
+        "200":
+          description: Listed
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListCustomerView"
+        "400":
+          description: Missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListCustomerView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListCustomerView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseListCustomerView"
+    post:
+      tags:
+      - Customer
+      summary: Create a customer
+      description: Registers a tenant-private customer; the customer starts in ACTIVE
+        status.
+      operationId: createCustomer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateCustomerRequest"
+        required: true
+      responses:
+        "200":
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "400":
+          description: Invalid request or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+  /api/v1/customers/{customerId}/disable:
+    post:
+      tags:
+      - Customer
+      summary: Disable a customer
+      description: Sets customer status to DISABLED; order placement then rejects
+        this customer.
+      operationId: disableCustomer
+      parameters:
+      - name: customerId
+        in: path
+        description: Customer identifier.
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Disabled
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "400":
+          description: Missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "404":
+          description: Customer not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+  /api/v1/customers/{customerId}/activate:
+    post:
+      tags:
+      - Customer
+      summary: Activate a customer
+      description: Sets customer status to ACTIVE.
+      operationId: activateCustomer
+      parameters:
+      - name: customerId
+        in: path
+        description: Customer identifier.
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Activated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "400":
+          description: Missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "404":
+          description: Customer not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
   /api/v1/config-items:
     get:
       tags:
@@ -844,6 +1008,57 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ApiResponseTenantView"
+  /api/v1/customers/{customerId}/level:
+    patch:
+      tags:
+      - Customer
+      summary: Change customer level
+      description: "Changes the customer tier to NORMAL, VIP or SVIP."
+      operationId: changeCustomerLevel
+      parameters:
+      - name: customerId
+        in: path
+        description: Customer identifier.
+        required: true
+        schema:
+          type: string
+      - name: customerLevel
+        in: query
+        description: "Target customer tier: NORMAL, VIP or SVIP."
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Level changed
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "400":
+          description: Invalid level or missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "404":
+          description: Customer not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
   /api/v1/config-items/{configItemId}/disable:
     patch:
       tags:
@@ -1091,6 +1306,51 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/ApiResponseOrderView"
+  /api/v1/customers/{customerId}:
+    get:
+      tags:
+      - Customer
+      summary: Get a customer by id
+      description: Returns one customer visible to the current tenant.
+      operationId: getCustomer
+      parameters:
+      - name: customerId
+        in: path
+        description: Customer identifier.
+        required: true
+        schema:
+          type: string
+      responses:
+        "200":
+          description: Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "400":
+          description: Missing tenant context
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "401":
+          description: Unauthenticated
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "403":
+          description: Forbidden
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
+        "404":
+          description: Customer not found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/ApiResponseCustomerView"
   /api/v1/config-items/resolve:
     get:
       tags:
@@ -1406,6 +1666,54 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/OrderItemView"
+    CreateCustomerRequest:
+      type: object
+      properties:
+        customerName:
+          type: string
+          minLength: 1
+        customerLevel:
+          type: string
+        customerPhone:
+          type: string
+        customerEmail:
+          type: string
+        customerRemark:
+          type: string
+      required:
+      - customerName
+    ApiResponseCustomerView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          $ref: "#/components/schemas/CustomerView"
+        traceId:
+          type: string
+    CustomerView:
+      type: object
+      properties:
+        customerId:
+          type: string
+        tenantId:
+          type: string
+        customerCode:
+          type: string
+        customerName:
+          type: string
+        customerLevel:
+          type: string
+        customerStatus:
+          type: string
+        customerPhone:
+          type: string
+        customerEmail:
+          type: string
+        customerRemark:
+          type: string
     BindUserRoleRequest:
       type: object
       properties:
@@ -1801,6 +2109,19 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/OrderView"
+        traceId:
+          type: string
+    ApiResponseListCustomerView:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/CustomerView"
         traceId:
           type: string
     ApiResponseListConfigView:

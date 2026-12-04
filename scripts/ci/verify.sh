@@ -14,6 +14,7 @@ CONFIG_SPEC="docs/spec/openapi/config-api.yaml"
 AUTHZ_SPEC="docs/spec/openapi/authz-api.yaml"
 ORDER_SPEC="docs/spec/openapi/order-api.yaml"
 OUTBOX_SPEC="docs/spec/openapi/outbox-api.yaml"
+CUSTOMER_SPEC="docs/spec/openapi/customer-api.yaml"
 RULES="docs/ci/spectral.yaml"
 
 fail() {
@@ -44,6 +45,7 @@ require_cmd python3
 [ -f "$AUTHZ_SPEC" ] || fail "missing spec: $AUTHZ_SPEC"
 [ -f "$ORDER_SPEC" ] || fail "missing spec: $ORDER_SPEC"
 [ -f "$OUTBOX_SPEC" ] || fail "missing spec: $OUTBOX_SPEC"
+[ -f "$CUSTOMER_SPEC" ] || fail "missing spec: $CUSTOMER_SPEC"
 [ -f "$RULES" ] || fail "missing ruleset: $RULES"
 
 step "1/8 G01+G02 enforcer: JDK 25 / Maven 3.9+ / dependency convergence"
@@ -58,11 +60,11 @@ mvn -B -ntp clean verify
 step "4/8 G05 OpenAPI lint (authored + runtime)"
 RUNTIME_SPEC="docs/api/openapi.yaml"
 [ -f "$RUNTIME_SPEC" ] || fail "missing runtime contract: $RUNTIME_SPEC"
-npx --yes "@stoplight/spectral-cli@${SPECTRAL_VERSION}" lint "$SPEC" "$TENANT_SPEC" "$AUTH_SPEC" "$AUDIT_SPEC" "$CONFIG_SPEC" "$AUTHZ_SPEC" "$ORDER_SPEC" "$OUTBOX_SPEC" "$RUNTIME_SPEC" \
+npx --yes "@stoplight/spectral-cli@${SPECTRAL_VERSION}" lint "$SPEC" "$TENANT_SPEC" "$AUTH_SPEC" "$AUDIT_SPEC" "$CONFIG_SPEC" "$AUTHZ_SPEC" "$ORDER_SPEC" "$OUTBOX_SPEC" "$CUSTOMER_SPEC" "$RUNTIME_SPEC" \
   --ruleset "$RULES" --fail-severity=error
 
 step "5/8 G06 spec/runtime path-method-operationId coverage"
-bash scripts/ci/check-openapi-coverage.sh "$SPEC" "$TENANT_SPEC" "$AUTH_SPEC" "$AUDIT_SPEC" "$CONFIG_SPEC" "$AUTHZ_SPEC" "$ORDER_SPEC" "$OUTBOX_SPEC" docs/api/openapi.yaml
+bash scripts/ci/check-openapi-coverage.sh "$SPEC" "$TENANT_SPEC" "$AUTH_SPEC" "$AUDIT_SPEC" "$CONFIG_SPEC" "$AUTHZ_SPEC" "$ORDER_SPEC" "$OUTBOX_SPEC" "$CUSTOMER_SPEC" docs/api/openapi.yaml
 
 step "6/8 G07 runtime OpenAPI drift"
 bash scripts/ci/check-openapi-drift.sh
