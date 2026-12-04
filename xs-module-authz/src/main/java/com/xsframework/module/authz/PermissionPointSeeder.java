@@ -44,6 +44,7 @@ public class PermissionPointSeeder implements ApplicationRunner {
             "user:create",
             "order:create", "order:pay", "order:cancel",
             "customer:create", "customer:activate", "customer:disable", "customer:level",
+            "product:create", "product:on-sale", "product:off-sale", "product:price",
             "outbox:read", "outbox:dispatch", "outbox:retry"
     );
 

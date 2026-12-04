@@ -1,0 +1,11 @@
+# Production security posture for the standalone product service (ADR 0020, FP2).
+# Tenant identity comes from a verified JWT claim, not from a client header.
+# The minimal, DB-free security bean set is registered by
+# ProductProductionSecurityConfiguration, gated on allow-header=false.
+xs:
+  tenant:
+    allow-header: false
+  auth:
+    signing-keys: ${XS_AUTH_KEYS:}
+    service-subject: ${XS_AUTH_SERVICE_SUBJECT:svc:product}
+    service-token-ttl-seconds: ${XS_AUTH_SERVICE_TOKEN_TTL_SECONDS:60}

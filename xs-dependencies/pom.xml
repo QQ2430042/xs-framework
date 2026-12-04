@@ -168,6 +168,21 @@
       </dependency>
       <dependency>
         <groupId>com.xsframework</groupId>
+        <artifactId>xs-api-product</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xsframework</groupId>
+        <artifactId>xs-module-product</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xsframework</groupId>
+        <artifactId>xs-app-product</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.xsframework</groupId>
         <artifactId>xs-api-outbox</artifactId>
         <version>${project.version}</version>
       </dependency>

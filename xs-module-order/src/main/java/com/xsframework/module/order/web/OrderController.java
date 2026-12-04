@@ -50,7 +50,8 @@ public class OrderController {
                         .map(item -> new OrderItemCommand(item.productName(), item.itemQuantity(), item.itemUnitPrice()))
                         .toList();
         return ApiResponse.ok(orderPort.create(
-                new CreateOrderCommand(request.orderCustomerId(), request.orderRemark(), orderItems)));
+                new CreateOrderCommand(request.orderCustomerId(), request.orderProductId(),
+                        request.orderRemark(), orderItems)));
     }
 
     @GetMapping("/{orderId}")
@@ -113,8 +114,8 @@ public class OrderController {
         return ApiResponse.ok(orderPort.cancel(orderId));
     }
 
-    public record CreateOrderRequest(@NotBlank String orderCustomerId, String orderRemark,
-                                     List<OrderItemRequest> orderItems) {
+    public record CreateOrderRequest(@NotBlank String orderCustomerId, String orderProductId,
+                                     String orderRemark, List<OrderItemRequest> orderItems) {
     }
 
     public record OrderItemRequest(@NotBlank String productName, int itemQuantity,

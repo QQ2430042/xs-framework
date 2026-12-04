@@ -24,5 +24,9 @@ public record ErrorCode(String code, String message) {
     public static final ErrorCode ORDER_STATUS_CONFLICT = new ErrorCode("ORDER_STATUS_CONFLICT", "Order is no longer in CREATED status");
     public static final ErrorCode CUSTOMER_LEVEL_INVALID = new ErrorCode("CUSTOMER_LEVEL_INVALID", "Customer level must be NORMAL, VIP or SVIP");
     public static final ErrorCode CUSTOMER_NOT_ACTIVE = new ErrorCode("CUSTOMER_NOT_ACTIVE", "Customer is not in ACTIVE status");
+    public static final ErrorCode PRODUCT_PRICE_INVALID = new ErrorCode("PRODUCT_PRICE_INVALID", "Product price must not be negative");
+    public static final ErrorCode PRODUCT_STOCK_INVALID = new ErrorCode("PRODUCT_STOCK_INVALID", "Product stock must not be negative");
+    public static final ErrorCode PRODUCT_STATUS_CONFLICT = new ErrorCode("PRODUCT_STATUS_CONFLICT", "Product lifecycle transition is not allowed from the current status");
+    public static final ErrorCode PRODUCT_NOT_ON_SALE = new ErrorCode("PRODUCT_NOT_ON_SALE", "Product is not in ON_SALE status");
     public static final ErrorCode OUTBOX_RETRY_NOT_ALLOWED = new ErrorCode("OUTBOX_RETRY_NOT_ALLOWED", "Outbox event is not in FAILED status");
 }

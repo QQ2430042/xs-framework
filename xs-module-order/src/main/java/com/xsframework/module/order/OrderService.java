@@ -10,6 +10,7 @@ import com.xsframework.api.order.OrderPort;
 import com.xsframework.api.order.OrderView;
 import com.xsframework.api.outbox.OutboxEvent;
 import com.xsframework.api.outbox.OutboxPort;
+import com.xsframework.api.product.ProductPort;
 import com.xsframework.common.BusinessException;
 import com.xsframework.common.ErrorCode;
 import com.xsframework.common.Ids;
@@ -42,19 +43,25 @@ public class OrderService implements OrderPort {
     private final ObjectProvider<OutboxPort> outboxPort;
     private final ObjectProvider<CustomerPort> customerPort;
     private final boolean customerValidationEnabled;
+    private final ObjectProvider<ProductPort> productPort;
+    private final boolean productValidationEnabled;
 
     public OrderService(OrderRepository orderRepository,
                         OrderItemRepository orderItemRepository,
                         ObjectProvider<AuditPort> auditPort,
                         ObjectProvider<OutboxPort> outboxPort,
                         ObjectProvider<CustomerPort> customerPort,
-                        @Value("${xs.customer.order-validation-enabled:true}") boolean customerValidationEnabled) {
+                        @Value("${xs.customer.order-validation-enabled:true}") boolean customerValidationEnabled,
+                        ObjectProvider<ProductPort> productPort,
+                        @Value("${xs.product.order-validation-enabled:true}") boolean productValidationEnabled) {
         this.orderRepository = orderRepository;
         this.orderItemRepository = orderItemRepository;
         this.auditPort = auditPort;
         this.outboxPort = outboxPort;
         this.customerPort = customerPort;
         this.customerValidationEnabled = customerValidationEnabled;
+        this.productPort = productPort;
+        this.productValidationEnabled = productValidationEnabled;
     }
 
     @Override
@@ -76,6 +83,17 @@ public class OrderService implements OrderPort {
             CustomerPort customer = customerPort.getIfAvailable();
             if (customer != null) {
                 customer.requireActiveCustomer(command.orderCustomerId());
+            }
+        }
+        // Second cross-domain seam via api-* only (ADR 0020): when a product reference is
+        // supplied, resolve it through ProductPort and reject an unknown or OFF_SALE product.
+        // A blank orderProductId skips the check so legacy callers stay compatible. Gated by
+        // xs.product.order-validation-enabled (default true), like the customer check.
+        if (productValidationEnabled && command.orderProductId() != null
+                && !command.orderProductId().isBlank()) {
+            ProductPort product = productPort.getIfAvailable();
+            if (product != null) {
+                product.requireOnSaleProduct(command.orderProductId());
             }
         }
 

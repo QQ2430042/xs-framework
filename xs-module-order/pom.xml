@@ -35,6 +35,10 @@
     </dependency>
     <dependency>
       <groupId>com.xsframework</groupId>
+      <artifactId>xs-api-product</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.xsframework</groupId>
       <artifactId>xs-api-authz</artifactId>
     </dependency>
     <dependency>
